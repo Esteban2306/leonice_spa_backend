@@ -10,7 +10,6 @@ export interface PendingDepositCandidate {
   treatmentName: string;
   scheduledStart: Date;
   appointment: string;
-  depositDueBy: string | null;
   finalPrice: string;
   forThisDeposit: boolean;
 }
@@ -68,7 +67,6 @@ export class PendingDepositLookupService {
         select: {
           id: true,
           scheduledStart: true,
-          depositExpiresAt: true,
           finalPrice: true,
           treatment: { select: { name: true } },
         },
@@ -105,7 +103,6 @@ export class PendingDepositLookupService {
         treatmentName: r.treatment.name,
         scheduledStart: r.scheduledStart,
         appointment: label(r.scheduledStart) as string,
-        depositDueBy: label(r.depositExpiresAt),
         finalPrice: r.finalPrice.toString(),
         forThisDeposit: index === 0,
       })),

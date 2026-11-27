@@ -81,18 +81,14 @@ describe('1. Flujos de reserva de principio a fin', () => {
       expect(r.scheduledStart.getTime()).toBe(start.getTime());
       expect(r.scheduledEnd.getTime()).toBe(start.getTime() + 3_600_000);
       expect(r.comboGroupId).toBeNull();
-      expect(r.depositExpiresAt).not.toBeNull();
-      expect(r.depositExpiresAt!.getTime()).toBeLessThanOrEqual(
-        start.getTime(),
-      );
+      expect(r.depositExpiresAt).toBeNull();
       expect(summary.length).toBeGreaterThan(0);
 
-      const job = fakeQueues.timeouts.jobs.find(
-        (j) =>
-          j.name === JOB_NAMES.DEPOSITO_TIMEOUT &&
-          (j.data as { reservationId: string }).reservationId === r.id,
-      );
-      expect(job).toBeDefined();
+      expect(
+        fakeQueues.timeouts.jobs.some(
+          (j) => j.name === JOB_NAMES.DEPOSITO_TIMEOUT,
+        ),
+      ).toBe(false);
     });
 
     it('rechaza tratamientos inexistentes sin dejar rastro', async () => {
@@ -168,9 +164,8 @@ describe('1. Flujos de reserva de principio a fin', () => {
       expect(second.scheduledStart.getTime()).toBe(start.getTime());
       expect(first.comboGroupId).not.toBeNull();
       expect(second.comboGroupId).toBe(first.comboGroupId);
-      expect(first.depositExpiresAt?.getTime()).toBe(
-        second.depositExpiresAt?.getTime(),
-      );
+      expect(first.depositExpiresAt).toBeNull();
+      expect(second.depositExpiresAt).toBeNull();
       expect(Number(first.finalPrice) + Number(second.finalPrice)).toBe(170000);
     });
 

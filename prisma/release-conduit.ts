@@ -204,6 +204,17 @@ export const OPTIONAL_BIRTH_DATE_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const NO_DEPOSIT_DEADLINE_RELEASE: ReleaseManifest = {
+  id: '2026-11-29-anticipo-sin-plazo',
+  intents: [],
+  tools: [],
+  templates: [],
+  prompt: true,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const RELEASES: readonly ReleaseManifest[] = [
   SOFIA_RELEASE,
   GUIDANCE_RELEASE,
@@ -217,6 +228,7 @@ export const RELEASES: readonly ReleaseManifest[] = [
   ASSESSMENT_FLOW_RELEASE,
   THIRD_PARTY_BOOKING_RELEASE,
   OPTIONAL_BIRTH_DATE_RELEASE,
+  NO_DEPOSIT_DEADLINE_RELEASE,
 ];
 
 export const RELEASE = RELEASES[RELEASES.length - 1];
