@@ -54,7 +54,7 @@ import {
 } from './promotions/bot-promotion-offers';
 
 export const ADVICE_REASON_PREFIX =
-  'Pide que una profesional le recomiende qué le sirve (el bot espera tu respuesta en el chat y luego sigue): ';
+  'Pide recomendación (cierra con tratamiento y precio; el bot sigue minutos después de tu último mensaje): ';
 
 @Controller({ path: 'conduit', version: '1' })
 @ConduitTool()

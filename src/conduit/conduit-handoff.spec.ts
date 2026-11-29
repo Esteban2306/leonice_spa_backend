@@ -98,7 +98,7 @@ describe('POST conduit/handoff/advice', () => {
     expect(out).toMatchObject({ teamNotified: true, awaitTeamAnswer: true });
     expect(
       (publishAsync.mock.calls[0][1] as { reason: string }).reason,
-    ).toContain('profesional le recomiende');
+    ).toContain('cierra con tratamiento y precio');
   });
 
   it('si nadie puede responder, el bot recomienda por su cuenta y no espera', async () => {
