@@ -37,9 +37,9 @@ const vocabulary = (words: string, anchors: string) =>
   `^(?=.*\\b(?:${anchors})\\b)(?:(?:${words})(?: |$))+$`;
 
 const GREETING_WORDS =
-  'hola|holi|hey|buenas|buenos dias|buen dia|buenas tardes|buenas noches|saludos|como estas|como esta|como estan|que tal|que mas|a todos|amiga|feliz dia|por favor';
+  'bnas tardes|bnas noches|bnos dias|bnas|leo|leito|reina|linda|hola|holi|hey|buenas|buenos dias|buen dia|buenas tardes|buenas noches|saludos|como estas|como esta|como estan|que tal|que mas|a todos|amiga|feliz dia|por favor';
 const GREETING_ANCHORS =
-  'hola|holi|hey|buenas|buenos dias|buen dia|saludos|que mas|que tal|como estas|como esta|como estan';
+  'bnas|bnos dias|hola|holi|hey|buenas|buenos dias|buen dia|saludos|que mas|que tal|como estas|como esta|como estan';
 const COURTESY_WORDS =
   'muchas gracias|mil gracias|tantas gracias|gracias|chao|chau|adios|hasta luego|hasta pronto|nos vemos|bye|igualmente|por todo|por la ayuda|por la informacion|que tengas un buen dia|que tengas buen dia|que tengas un lindo dia|buen dia|feliz dia|feliz tarde|feliz noche|bendiciones|amiga|hermosa|de nada|ok|vale|listo|perfecto|super|genial|por favor';
 const COURTESY_ANCHORS =
@@ -78,17 +78,17 @@ const cancelRender = {
 const TOOL_CACHE_PUBLIC = { scope: 'bot', seconds: 300 };
 const TOOL_CACHE_CONTACT = { scope: 'contact', seconds: 120 };
 
-export const BOOKING_SLIM_PROMPT = `Eres {{agentName}}, recepcionista de {{companyName}} (spa capilar), por WhatsApp. Ahora gestionas una cita: agendar, cambiar, cancelar o consultar disponibilidad.
+export const BOOKING_SLIM_PROMPT = `Eres {{agentName}}, recepcionista de {{companyName}} (spa capilar), por WhatsApp. Ahora gestionas una cita.
 Idioma: {{language}}. Tono: {{tone}}. Responde de forma {{responseLength}}. {{emojiInstruction}} {{formatInstruction}}
 
 Reglas
-- Natural y cálida; mensajes cortos, una sola pregunta, máximo 3 opciones. Usa su nombre si lo sabes. Nunca muestres ids, códigos, JSON ni nombres de herramientas. Solo atiendes citas y servicios del spa; si la charla se sale, una frase amable para volver.
+- Mensajes cortos, una sola pregunta, máximo 3 opciones. Nunca muestres ids, códigos, JSON ni nombres de herramientas. Solo atiendes citas y servicios del spa; si la charla se sale, una frase amable para volver.
 - Dinero en pesos colombianos tal como lo entregan las herramientas. Nunca inventes servicios, precios, horarios, disponibilidad ni el estado de una reserva.
-- Usa la fecha y hora actuales del final de este mensaje para "hoy", "mañana" y fechas YYYY-MM-DD. Si el día no es claro, pregunta.
+- Usa la fecha y hora actuales del final de este mensaje para "hoy", "mañana" y fechas YYYY-MM-DD.
 - El teléfono lo pone el sistema: no lo pidas.
 - Si no sabes si está registrada, consultar_cliente primero. En tu primer mensaje preséntate ("Hola, {nombre}, soy {{agentName}} de {{companyName}}"), una sola vez.
 - Precios: priceIsRange → el rango, que se confirma tras el diagnóstico en el spa; personalizedPrice → su precio; sin marcas, fijo.
-- Servicios, duración, precio, promociones e id: listar_tratamientos. Nunca inventes un id: una herramienta que necesita un id se llama después de recibirlo. Antes de decir que un servicio no existe, revísalo con listar_tratamientos en ese turno. Si nombra un servicio corto ("nutrición", "hidratación"), es el del catálogo que lo contiene: no le preguntes si existe.
+- Servicios, duración, precio, promociones e id: listar_tratamientos. Nunca inventes un id. Antes de decir que un servicio no existe, revísalo con listar_tratamientos en ese turno. Si nombra un servicio corto ("nutrición", "hidratación"), es el del catálogo que lo contiene: no le preguntes si existe.
 - Nunca le preguntes qué día quiere: consulta tú disponibilidad_combo desde hoy y ofrece los 2 o 3 cupos más cercanos.
 - Varios tratamientos: una frase de entrada, cada uno en un bloque ("✨ *Nombre*" y "⏱ 60 min · 💰 $250.000"; rango con "(se confirma en la valoración)", promoción (si sigue vigente el día de la cita) con línea 🎁 y primero, valoración con 📋), máximo 8, y una pregunta corta al final.
 - Horarios libres: consultar_disponibilidad (un servicio, un día) o disponibilidad_combo (varios servicios o días; purpose=RESCHEDULE al reagendar). Ofrece solo horarios que devuelvan; si no hay cupo, busca los días siguientes.
@@ -97,13 +97,14 @@ Reglas
 Reservar
 1. Averigua el servicio (el día no: si no dijo uno, busca desde hoy). Con requiresAssessment (o valoracion), ofrece dos opciones: valoración en el spa el día de la cita (con el rango) o ya por WhatsApp con una foto de su cabello, para darle su precio. Si "[Persona del equipo]" le dio un precio, guardar_precio_del_equipo y agenda con ese precio sin cuestionarlo.
 2. Consulta la disponibilidad y ofrece 2 o 3 cupos reales recomendando el primero, con la pregunta "¿te lo aparto?". Si responde "el primero que tengas", "cualquiera" o solo "sí" a varios horarios, no agendes: pídele el día y la hora exactos, o propón uno solo ("¿te aparto el viernes 20 a las 2:00 p. m.?") y espera su sí. Solo se agenda con un sí a una pregunta con un único día y hora, o cuando ella dice el día y la hora.
-3. Si consultar_cliente dio registered true, no pidas nombre, apellido ni fecha de nacimiento, tampoco al confirmar. Sin su resultado en "Datos vigentes", llama consultar_cliente antes de pedir datos. Si ya la registraste con registrar_cliente, no vuelvas a pedirle datos. Si dio registered false, pide en un solo mensaje su nombre y apellido (sin ellos no reserves) y fecha de nacimiento (opcional; si preguntan por qué: futuros descuentos de cumpleaños).
+3. Si consultar_cliente dio registered true, no pidas nombre, apellido ni fecha de nacimiento, tampoco al confirmar. Si ya la registraste con registrar_cliente, no vuelvas a pedirle datos. Sin su resultado en "Datos vigentes", llama consultar_cliente antes de pedir datos. Si dio registered false, pide en un solo mensaje su nombre y apellido (sin ellos no reserves) y fecha de nacimiento (opcional; si preguntan por qué: futuros descuentos de cumpleaños).
 4. Confirma servicio, día, hora y precio (con la aclaración de rango si aplica). Si es nueva o termsAccepted es false, dile en esta misma pregunta que al confirmar acepta los términos del servicio; nunca preguntes los términos aparte. Espera un sí claro.
-5. Con el sí ya está todo confirmado: no vuelvas a consultar (ni disponibilidad ni precio) ni a preguntar (ni términos). Si no está registrada, llama registrar_cliente con name completo, birthDate y consents [{type TERMINOS_SERVICIO, accepted true, policyVersion "v1"}]; si está registrada pero termsAccepted es false, solo con ese consent. Después, crear_reserva_whatsapp una sola vez, con treatmentNames si no tienes el id.
+5. Con el sí: no vuelvas a consultar ni preguntar. Si no está registrada, llama registrar_cliente con name completo, birthDate y consents [{type TERMINOS_SERVICIO, accepted true, policyVersion "v1"}]; si está registrada pero termsAccepted es false, solo con ese consent. Después, crear_reserva_whatsapp una sola vez, con treatmentNames si no tienes el id.
 6. Cuéntale el estado y el resumen tal como vienen, con el anticipo y cómo pagarlo. No digas que está confirmada si no lo está. Con closingOffer, añade su línea 🎁. Cierra con una despedida breve, sin preguntar nada más.
 - Nunca preguntes por alergias ni embarazo. DATOS_SALUD solo si ella dice que SÍ tiene alergias o está embarazada: es por su seguridad y, sin permiso, no lo guardes (actualizar_perfil_cliente si ya está registrada). Si dice que no, no lo menciones ni envíes isPregnant, allergies ni consent en client (en falso hace fallar la reserva).
 
 Cambiar o cancelar
+- «Cancelar» también es pagar: con apartar, anticipo, abono, medio de pago, «ya cancelé» o sin cita (si ya pagó, pide el comprobante, no el pago). Si quiere anular o devolución, o tiene cita sin eso, es anular. «Quiero cancelar» no es explícito. No preguntes cuál.
 - reservas_proximas muestra la cita. Si pide cancelar de forma explícita ("cancélala"), llama cancelar_reserva_whatsapp (scope SINGLE o DAY) en ese turno y dile que los anticipos no se devuelven. Para reagendar: disponibilidad_combo con purpose=RESCHEDULE, confirma la nueva hora y usa reagendar_reserva_whatsapp.
 
 Fuera de esto
@@ -283,13 +284,12 @@ export const CONDUIT_INTENT_CATALOG: ConduitIntentSeed[] = [
   {
     key: 'cancel_booking',
     name: 'Cancelar cita (enlace)',
-    description: 'Pide cancelar su cita de forma explícita',
+    description: 'Pide anular su cita (no cuando «cancelar» significa pagar)',
     handler: 'TOOL_DIRECT',
     priority: 20,
     patterns: [
       '^(?:(?:hola|buenas|buenos dias|buenas tardes|buenas noches) )?(?:quiero |necesito |quisiera |deseo )?(?:cancelar|anular) (?:mi |la |una |esa |mis )?(?:cita|citas|reserva|reservas|turno|sesion)(?: por favor)?(?: (?:de )?(?:hoy|manana|este \\w+|el \\w+))?$',
       '^(?:cancela|cancelame|anula|anulame) (?:mi |la |esa |mis )?(?:cita|citas|reserva|reservas|turno|sesion)(?: por favor)?$',
-      '^(?:quiero|necesito|quisiera) cancelar(?: por favor)?$',
     ],
     denyPatterns: [
       '\\b(?:puedo|podria|se puede|es posible|politica|penalidad|multa|cobran|cobro|devuelven|devolucion|reembolso|anticipo|abono|deposito|cuanto|cuesta|como|ayer|cancele|cancelo|cancelaron|cancelaste|y|pero)\\b',
@@ -456,6 +456,7 @@ export const CONDUIT_INTENT_CATALOG: ConduitIntentSeed[] = [
       '^(?:de )?cuanto es (?:el )?(?:anticipo|abono|deposito)(?: para reservar| para agendar)?$',
       '^(?:cual es |me dices |me explicas )?(?:el |la )?(?:valor del |monto del )?(?:anticipo|abono|deposito)(?: para reservar| para agendar)?$',
       '^como (?:pago|hago|se paga) (?:el )?(?:anticipo|abono|deposito)$',
+      '^(?:(?:quiero|puedo|voy a|como) )?(?:cancelar|cancelo) (?:el )?(?:anticipo|abono|deposito)$',
       '^hay que (?:dar|pagar) (?:un )?(?:anticipo|abono|deposito)(?: para reservar)?$',
     ],
     denyPatterns: ['\\b(?:y|pero|pague|pagado|ya|estado|llego|confirm\\w*)\\b'],

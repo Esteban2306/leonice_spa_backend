@@ -456,7 +456,7 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'cancelar_reserva_whatsapp',
     description:
-      'Cancela una cita (SINGLE) o todas las del día (DAY) tras confirmación explícita. Ofrece reagendar antes. Los anticipos no se devuelven.',
+      'Cancela una cita (SINGLE) o todas las del día (DAY) tras confirmación explícita. Ofrece reagendar antes. No la uses si «cancelar» es pagar. Los anticipos no se devuelven.',
     httpMethod: 'POST',
     path: '/conduit/booking/reservations/cancel',
     injectPhoneParamName: 'phone',
