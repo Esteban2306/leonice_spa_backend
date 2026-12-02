@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ReservationsService } from './reservations.service';
@@ -19,6 +20,7 @@ import { CancelReservationDto } from './dto/cancel-reservation.dto';
 import { RescheduleReservationDto } from './dto/reschedule-reservation.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { PhoneAttemptsInterceptor } from './interceptors/phone-attempts.interceptor';
 import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 import { CreateReservationOrchestrator } from './orchestrators/create-reservation.orchestrator';
 import { CancelReservationOrchestrator } from './orchestrators/cancel-reservation.orchestrator';
@@ -125,6 +127,7 @@ export class ReservationsController {
   @Public()
   @SkipCsrf()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseInterceptors(PhoneAttemptsInterceptor)
   @Patch(':id/cancel')
   cancel(
     @Param('id', ParseUUIDPipe) id: string,
@@ -167,6 +170,7 @@ export class ReservationsController {
   @Public()
   @SkipCsrf()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseInterceptors(PhoneAttemptsInterceptor)
   @Patch(':id/reschedule')
   reschedule(
     @Param('id', ParseUUIDPipe) id: string,

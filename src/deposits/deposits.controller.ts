@@ -30,6 +30,7 @@ import { AutomaticDepositVerificationStrategy } from './strategies/automatic-dep
 import { CloudinaryService } from 'src/infrastructure/cloudinary/cloudinary.service';
 import { ConduitTool } from '../conduit/decorators/conduit-tool.decorator';
 import { VerifiedPhone } from '../conduit/decorators/verified-phone.decorator';
+import { PhoneAttemptsInterceptor } from '../reservations/interceptors/phone-attempts.interceptor';
 import { SubmitDepositProofDto } from './dto/submit-deposit-proof.dto';
 import { assertValidImageDataUri } from './validators/assert-valid-image-data-uri';
 
@@ -67,7 +68,10 @@ export class DepositsController {
   @Public()
   @SkipCsrf()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  @UseInterceptors(FileInterceptor('image', IMAGE_UPLOAD_OPTIONS))
+  @UseInterceptors(
+    PhoneAttemptsInterceptor,
+    FileInterceptor('image', IMAGE_UPLOAD_OPTIONS),
+  )
   @Post()
   submitProof(
     @Param('id', ParseUUIDPipe) reservationId: string,
