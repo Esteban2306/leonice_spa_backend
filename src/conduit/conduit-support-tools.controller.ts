@@ -19,7 +19,6 @@ import { ConduitHandoffDto } from './dto/conduit-handoff.dto';
 import { ConduitProductPurchaseDto } from './dto/conduit-product-purchase.dto';
 import { BusinessSettingsService } from '../business-settings/business-settings.service';
 import { ClientsRepository } from '../clients/repositories/clients.repository';
-import { EventBusService } from '../common/events/event.service';
 import { normalizePhone } from '../clients/utils/normalize-phone.util';
 import { ProductCatalogService } from '../products/catalog/product-catalog.service';
 import { toBotProducts } from './tools/bot-product-view';
@@ -62,7 +61,6 @@ export class ConduitSupportToolsController {
   constructor(
     private readonly businessSettings: BusinessSettingsService,
     private readonly clients: ClientsRepository,
-    private readonly eventBus: EventBusService,
     private readonly productCatalog: ProductCatalogService,
     private readonly treatments: TreatmentsService,
     private readonly handoffs: TeamHandoffService,

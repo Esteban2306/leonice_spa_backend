@@ -8,7 +8,6 @@ import {
 } from '../../infrastructure/queue/queue.constants';
 import { getDayBoundaries } from '../domain/day-boundaries';
 import { DEPOSIT_WINDOW_MS } from '../domain/reservation-timing.constants';
-import { OperatingScheduleRepository } from '../repositories/operating-schedule.repository';
 import { enqueueWithin } from '../../infrastructure/queue/enqueue-within';
 import { NOTICE_JOB_OPTIONS } from '../../automation/domain/operational-notifications.constants';
 import { ReservationsRepository } from '../repositories/reservations.repository';
@@ -31,7 +30,6 @@ export class DepositDeadlineService {
   private readonly logger = new Logger(DepositDeadlineService.name);
 
   constructor(
-    private readonly scheduleRepository: OperatingScheduleRepository,
     private readonly reservationsRepository: ReservationsRepository,
     @InjectQueue(QUEUE_NAMES.RESERVATION_TIMEOUTS)
     private readonly timeoutsQueue: Queue,

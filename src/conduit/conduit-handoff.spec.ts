@@ -12,7 +12,6 @@ function build(results: boolean[]) {
   const controller = new ConduitSupportToolsController(
     {} as never,
     clients as never,
-    { publishAsync } as never,
     {} as never,
     {} as never,
     new TeamHandoffService(

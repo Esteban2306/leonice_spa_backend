@@ -29,7 +29,6 @@ function build() {
   return new ConduitSupportToolsController(
     {} as never,
     { findByPhone: jest.fn(() => Promise.resolve(null)) } as never,
-    {} as never,
     {
       listRecords: jest.fn(() =>
         Promise.resolve([

@@ -37,7 +37,6 @@ function build(
     {} as never,
     {} as never,
     quotes as never,
-    { afterBooking } as never,
     {
       markDay: jest.fn(),
       markRange: jest.fn(),
@@ -161,7 +160,6 @@ describe('POST conduit/booking/reservations · servicios por nombre', () => {
           activeFor: jest.fn(() => Promise.resolve([])),
           markUsed: jest.fn(() => Promise.resolve()),
         } as never,
-        { afterBooking: jest.fn(() => Promise.resolve(null)) } as never,
         {
           markDay: jest.fn(),
           markRange: jest.fn(),
