@@ -181,6 +181,8 @@ model Treatment {
   videoUrl                String?                          @map("video_url")
   videoPublicId           String?                          @map("video_public_id")
   posterUrl               String?                          @map("poster_url")
+  imageUrl                String?                          @map("image_url")
+  imagePublicId           String?                          @map("image_public_id")
   contentNeedsReview      Boolean                          @default(false) @map("content_needs_review")
   displayOrder            Int                              @default(0) @map("display_order")
   steps                   TreatmentStep[]
