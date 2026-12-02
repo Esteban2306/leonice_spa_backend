@@ -12,6 +12,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { Public } from '../auth/decorators/public.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/types/authenticated-user.type';
 import { PromotionsService } from './promotions.service';
 import { CreatePromotionDto } from './dto/create-promotion.dto';
 import { UpdatePromotionDto } from './dto/update-promotion.dto';
@@ -23,14 +25,20 @@ export class PromotionsController {
 
   @Public()
   @Get()
-  findMany(@Query() query: FindPromotionsQueryDto) {
-    return this.service.findMany(query);
+  findMany(
+    @Query() query: FindPromotionsQueryDto,
+    @CurrentUser() user: AuthenticatedUser | undefined,
+  ) {
+    return user ? this.service.findMany(query) : this.service.findPublic(query);
   }
 
   @Public()
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.findOne(id);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser | undefined,
+  ) {
+    return user ? this.service.findOne(id) : this.service.findOnePublic(id);
   }
 
   @Post()

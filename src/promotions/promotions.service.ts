@@ -7,7 +7,10 @@ import {
 import { PromotionsRepository } from './promotions.repository';
 import { CreatePromotionDto } from './dto/create-promotion.dto';
 import { UpdatePromotionDto } from './dto/update-promotion.dto';
-import { FindPromotionsQueryDto } from './dto/find-promotions-query.dto';
+import {
+  FindPromotionsQueryDto,
+  PromotionValidity,
+} from './dto/find-promotions-query.dto';
 import {
   PromotionTarget,
   PromotionTargetIds,
@@ -22,6 +25,26 @@ export class PromotionsService {
 
   findMany(query: FindPromotionsQueryDto) {
     return this.repository.findMany(query);
+  }
+
+  findPublic(query: FindPromotionsQueryDto) {
+    return this.repository.findMany({
+      ...query,
+      isActive: true,
+      currentlyValid: undefined,
+      validity:
+        query.validity === PromotionValidity.UPCOMING
+          ? PromotionValidity.UPCOMING
+          : PromotionValidity.CURRENT,
+    });
+  }
+
+  async findOnePublic(id: string, now: Date = new Date()) {
+    const promotion = await this.repository.findById(id);
+    if (!promotion || !promotion.isActive || promotion.endsAt < now) {
+      throw new NotFoundException('Promoción no encontrada');
+    }
+    return promotion;
   }
 
   async findOne(id: string) {
