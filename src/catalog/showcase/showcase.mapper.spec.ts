@@ -1,6 +1,7 @@
 import { Promotion } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import {
+  toTreatmentCard,
   toCategorySummary,
   toTreatmentDetail,
   toShowcasePrice,
@@ -119,6 +120,17 @@ describe('showcase mapper', () => {
       toThousands: 250,
       promotion: null,
     });
+  });
+
+  it('expone la foto de portada del tratamiento en su tarjeta', () => {
+    const card = toTreatmentCard(
+      category([]),
+      treatment('a', { imageUrl: 'https://photo.jpg' }),
+      [],
+    );
+
+    expect(card.imageUrl).toBe('https://photo.jpg');
+    expect(toTreatmentCard(category([]), treatment('b'), []).imageUrl).toBeNull();
   });
 
   it('resume la categoría con el menor precio efectivo y el primer póster', () => {
