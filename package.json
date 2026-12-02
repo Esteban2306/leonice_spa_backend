@@ -34,6 +34,7 @@
   "prisma": {
     "seed": "ts-node prisma/seed.ts",
     "seed:treatment-content": "ts-node prisma/seed-treatment-content.ts",
+    "seed:treatment-products": "ts-node prisma/seed-treatment-products.ts",
     "seed:product-catalog": "ts-node prisma/seed-product-catalog.ts",
     "seed:product-rituals": "ts-node prisma/seed-product-rituals.ts"
   },
