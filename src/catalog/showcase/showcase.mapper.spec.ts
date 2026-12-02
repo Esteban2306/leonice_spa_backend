@@ -42,6 +42,8 @@ function treatment(
     videoUrl: null,
     videoPublicId: null,
     posterUrl: null,
+    imageUrl: null,
+    imagePublicId: null,
     contentNeedsReview: false,
     displayOrder: 0,
     steps: [],

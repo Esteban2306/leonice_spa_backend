@@ -178,6 +178,20 @@ export class TreatmentsRepository {
     });
   }
 
+  setImage(id: string, image: { imageUrl: string; imagePublicId: string }) {
+    return this.prisma.client.treatment.update({
+      where: { id },
+      data: image,
+    });
+  }
+
+  clearImage(id: string) {
+    return this.prisma.client.treatment.update({
+      where: { id },
+      data: { imageUrl: null, imagePublicId: null },
+    });
+  }
+
   update(id: string, dto: UpdateTreatmentDto) {
     return this.prisma.client.treatment.update({ where: { id }, data: dto });
   }

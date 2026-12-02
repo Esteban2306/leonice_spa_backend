@@ -41,6 +41,22 @@ function treatmentVideoValidationPipe() {
   });
 }
 
+const TREATMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
+const TREATMENT_IMAGE_UPLOAD_OPTIONS = {
+  storage: memoryStorage(),
+  limits: { fileSize: TREATMENT_IMAGE_MAX_BYTES, files: 1 },
+};
+
+function treatmentImageValidationPipe() {
+  return new ParseFilePipe({
+    validators: [
+      new MaxFileSizeValidator({ maxSize: TREATMENT_IMAGE_MAX_BYTES }),
+      new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
+    ],
+  });
+}
+
 @Controller({ path: 'treatments', version: '1' })
 export class TreatmentsController {
   constructor(private readonly service: TreatmentsService) {}
@@ -87,6 +103,20 @@ export class TreatmentsController {
   @Delete(':id/video')
   removeVideo(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.removeVideo(id);
+  }
+
+  @Post(':id/image')
+  @UseInterceptors(FileInterceptor('image', TREATMENT_IMAGE_UPLOAD_OPTIONS))
+  uploadImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile(treatmentImageValidationPipe()) file: Express.Multer.File,
+  ) {
+    return this.service.uploadImage(id, file.buffer);
+  }
+
+  @Delete(':id/image')
+  removeImage(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.removeImage(id);
   }
 
   @Get(':id/hair-length-pricing')

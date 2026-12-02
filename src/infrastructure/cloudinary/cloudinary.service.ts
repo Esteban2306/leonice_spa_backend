@@ -18,6 +18,7 @@ function isAuthenticatedAssetId(publicId: string): boolean {
 
 export const TESTIMONIAL_IMAGE_WIDTH = 800;
 export const TESTIMONIAL_IMAGE_HEIGHT = 1000;
+export const TREATMENT_IMAGE_MAX_SIDE = 1600;
 
 export interface UploadedImage {
   url: string;
@@ -155,6 +156,30 @@ export class CloudinaryService {
       ...(version ? { version } : {}),
       ...(format ? { format } : {}),
     });
+  }
+
+  treatmentImagePublicId(treatmentId: string): string {
+    return `leonice-spa/treatments/image-${treatmentId}-${Date.now()}`;
+  }
+
+  async uploadTreatmentImage(
+    fileBuffer: Buffer,
+    publicId: string,
+  ): Promise<UploadedImage> {
+    const result = await this.uploadBuffer(fileBuffer, {
+      public_id: publicId,
+      resource_type: 'image',
+      transformation: [
+        {
+          width: TREATMENT_IMAGE_MAX_SIDE,
+          height: TREATMENT_IMAGE_MAX_SIDE,
+          crop: 'limit',
+        },
+        { quality: 'auto:good' },
+      ],
+    });
+
+    return { url: result.secure_url, publicId: result.public_id };
   }
 
   treatmentVideoPublicId(treatmentId: string): string {

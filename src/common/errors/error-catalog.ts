@@ -464,6 +464,14 @@ const SHOWCASE = {
     status: HttpStatus.NOT_FOUND,
     message: 'Este servicio no tiene video.',
   },
+  TREATMENT_IMAGE_UPLOAD_FAILED: {
+    status: HttpStatus.BAD_GATEWAY,
+    message: 'No pudimos subir la foto. Intenta de nuevo en unos minutos.',
+  },
+  TREATMENT_IMAGE_NOT_FOUND: {
+    status: HttpStatus.NOT_FOUND,
+    message: 'Este servicio no tiene foto.',
+  },
 } as const satisfies Record<string, ErrorDefinition>;
 
 const AUTH = {

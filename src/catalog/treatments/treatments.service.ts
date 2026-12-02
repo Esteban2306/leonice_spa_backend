@@ -177,6 +177,51 @@ export class TreatmentsService {
     return treatment;
   }
 
+  async uploadImage(id: string, fileBuffer: Buffer) {
+    const current = await this.findOne(id);
+
+    const publicId = this.cloudinary.treatmentImagePublicId(id);
+    let uploaded: { url: string; publicId: string };
+    try {
+      uploaded = await this.cloudinary.uploadTreatmentImage(
+        fileBuffer,
+        publicId,
+      );
+    } catch (error) {
+      await this.destroyImageQuietly(publicId);
+      this.logger.error(
+        `Fallo subiendo la foto del servicio ${id}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new AppException('TREATMENT_IMAGE_UPLOAD_FAILED', { cause: error });
+    }
+
+    try {
+      const treatment = await this.repository.setImage(id, {
+        imageUrl: uploaded.url,
+        imagePublicId: uploaded.publicId,
+      });
+      await this.invalidateCache();
+      if (current.imagePublicId)
+        await this.destroyImageQuietly(current.imagePublicId);
+      return treatment;
+    } catch (error) {
+      await this.destroyImageQuietly(uploaded.publicId);
+      throw error;
+    }
+  }
+
+  async removeImage(id: string) {
+    const current = await this.findOne(id);
+    if (!current.imageUrl) throw new AppException('TREATMENT_IMAGE_NOT_FOUND');
+
+    const treatment = await this.repository.clearImage(id);
+    await this.invalidateCache();
+    if (current.imagePublicId)
+      await this.destroyImageQuietly(current.imagePublicId);
+    return treatment;
+  }
+
   async setHairLengthPricing(
     treatmentId: string,
     entries: SetHairLengthPricingDto['entries'],
@@ -349,6 +394,18 @@ export class TreatmentsService {
     } catch (error) {
       this.logger.warn(
         `No se pudo borrar el video ${publicId} de Cloudinary: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  private async destroyImageQuietly(publicId: string) {
+    try {
+      await this.cloudinary.destroyImage(publicId);
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo borrar la foto ${publicId} de Cloudinary: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
