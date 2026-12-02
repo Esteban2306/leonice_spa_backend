@@ -82,6 +82,8 @@ describe('TreatmentsService (admin)', () => {
     isSlugTaken: jest.fn(),
     setVideo: jest.fn(),
     clearVideo: jest.fn(),
+    setImage: jest.fn(),
+    clearImage: jest.fn(),
   };
   const categories = { findOne: jest.fn() };
   const cache = { delete: jest.fn() };
@@ -90,6 +92,9 @@ describe('TreatmentsService (admin)', () => {
     treatmentVideoPublicId: jest.fn(),
     uploadTreatmentVideo: jest.fn(),
     destroyVideo: jest.fn(),
+    treatmentImagePublicId: jest.fn(),
+    uploadTreatmentImage: jest.fn(),
+    destroyImage: jest.fn(),
   };
 
   const service = new TreatmentsService(
@@ -214,5 +219,88 @@ describe('TreatmentsService (admin)', () => {
     ).rejects.toBeInstanceOf(AppException);
     expect(repository.setVideo).not.toHaveBeenCalled();
     expect(cloudinary.destroyVideo).toHaveBeenCalledWith('new-video');
+  });
+
+  it('reemplaza la foto y borra la anterior de Cloudinary', async () => {
+    repository.findById.mockResolvedValue({
+      ...treatment('t-1', 'Alisado'),
+      imageUrl: 'https://old.jpg',
+      imagePublicId: 'old-image',
+    });
+    promotions.findAllCurrentlyValid.mockResolvedValue([]);
+    cloudinary.treatmentImagePublicId.mockReturnValue('new-image');
+    cloudinary.uploadTreatmentImage.mockResolvedValue({
+      url: 'https://new.jpg',
+      publicId: 'new-image',
+    });
+    repository.setImage.mockResolvedValue({ id: 't-1' });
+
+    await service.uploadImage('t-1', Buffer.from('foto'));
+
+    expect(repository.setImage).toHaveBeenCalledWith('t-1', {
+      imageUrl: 'https://new.jpg',
+      imagePublicId: 'new-image',
+    });
+    expect(cloudinary.destroyImage).toHaveBeenCalledWith('old-image');
+    expect(cloudinary.destroyVideo).not.toHaveBeenCalled();
+    expect(cache.delete).toHaveBeenCalledWith('catalog:showcase:tree');
+  });
+
+  it('no toca la base si la subida de la foto falla', async () => {
+    repository.findById.mockResolvedValue(treatment('t-1', 'Alisado'));
+    promotions.findAllCurrentlyValid.mockResolvedValue([]);
+    cloudinary.treatmentImagePublicId.mockReturnValue('new-image');
+    cloudinary.uploadTreatmentImage.mockRejectedValue(new Error('timeout'));
+
+    await expect(
+      service.uploadImage('t-1', Buffer.from('foto')),
+    ).rejects.toBeInstanceOf(AppException);
+    expect(repository.setImage).not.toHaveBeenCalled();
+    expect(cloudinary.destroyImage).toHaveBeenCalledWith('new-image');
+  });
+
+  it('borra la foto nueva si no se pudo guardar en la base', async () => {
+    repository.findById.mockResolvedValue({
+      ...treatment('t-1', 'Alisado'),
+      imagePublicId: 'old-image',
+    });
+    promotions.findAllCurrentlyValid.mockResolvedValue([]);
+    cloudinary.treatmentImagePublicId.mockReturnValue('new-image');
+    cloudinary.uploadTreatmentImage.mockResolvedValue({
+      url: 'https://new.jpg',
+      publicId: 'new-image',
+    });
+    repository.setImage.mockRejectedValue(new Error('db'));
+
+    await expect(
+      service.uploadImage('t-1', Buffer.from('foto')),
+    ).rejects.toThrow('db');
+    expect(cloudinary.destroyImage).toHaveBeenCalledWith('new-image');
+    expect(cloudinary.destroyImage).not.toHaveBeenCalledWith('old-image');
+  });
+
+  it('quita la foto y la borra de Cloudinary', async () => {
+    repository.findById.mockResolvedValue({
+      ...treatment('t-1', 'Alisado'),
+      imageUrl: 'https://old.jpg',
+      imagePublicId: 'old-image',
+    });
+    promotions.findAllCurrentlyValid.mockResolvedValue([]);
+    repository.clearImage.mockResolvedValue({ id: 't-1' });
+
+    await service.removeImage('t-1');
+
+    expect(repository.clearImage).toHaveBeenCalledWith('t-1');
+    expect(cloudinary.destroyImage).toHaveBeenCalledWith('old-image');
+  });
+
+  it('no deja quitar una foto que no existe', async () => {
+    repository.findById.mockResolvedValue(treatment('t-1', 'Alisado'));
+    promotions.findAllCurrentlyValid.mockResolvedValue([]);
+
+    await expect(service.removeImage('t-1')).rejects.toBeInstanceOf(
+      AppException,
+    );
+    expect(repository.clearImage).not.toHaveBeenCalled();
   });
 });
