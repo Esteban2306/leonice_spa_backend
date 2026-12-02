@@ -66,7 +66,6 @@ function build(
     clients as never,
     {} as never,
     {} as never,
-    {} as never,
     new TeamHandoffService(
       memoryCache() as never,
       clients as never,

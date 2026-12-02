@@ -2,21 +2,8 @@ import { Injectable, LoggerService } from '@nestjs/common';
 import { RequestContextService } from '../context/request-context.service';
 import { PinoLoggerService } from './pino-logger.service';
 
-const COLORS: Record<string, string> = {
-  log: '\x1b[32m',
-  error: '\x1b[31m',
-  warn: '\x1b[33m',
-  debug: '\x1b[36m',
-  verbose: '\x1b[90m',
-  fatal: '\x1b[97;41m',
-};
-const RESET = '\x1b[0m';
-const DIM = '\x1b[2m';
-
 @Injectable()
 export class StructuredLoggerService implements LoggerService {
-  private readonly isDevelopment = process.env.NODE_ENV === 'development';
-
   constructor(
     private readonly requestContext: RequestContextService,
     private readonly pinoLogger: PinoLoggerService,
@@ -87,23 +74,5 @@ export class StructuredLoggerService implements LoggerService {
       fatal: 'fatal',
     };
     return levelMap[level] || 'info';
-  }
-
-  private formatPretty(
-    level: string,
-    message: string,
-    context: string | undefined,
-    details: unknown[] | undefined,
-    correlationId: string | undefined,
-  ): string {
-    const color = COLORS[level] ?? '';
-    const shortId = correlationId ? correlationId.slice(0, 8) : '--------';
-    const levelLabel = level.toUpperCase().padEnd(7);
-    const contextLabel = context ? `${DIM}[${context}]${RESET} ` : '';
-    const detailsText = details?.length
-      ? `\n${DIM}${details.join(' ')}${RESET}`
-      : '';
-
-    return `${DIM}${shortId}${RESET} ${color}${levelLabel}${RESET} ${contextLabel}${message}${detailsText}`;
   }
 }

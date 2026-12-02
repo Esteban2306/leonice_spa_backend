@@ -15,7 +15,6 @@ import { SubmitDepositProofOrchestrator } from 'src/deposits/orchestrator/submit
 import { SUPERSEDED_PROOF_REASON } from 'src/deposits/orchestrator/submit-deposit-proof.orchestrator';
 import { ManualDepositVerificationStrategy } from 'src/deposits/strategies/manual-deposit-verification.strategy';
 import { DepositsRepository } from 'src/deposits/repositories/deposits.repositories';
-import { ReservationsRepository } from 'src/reservations/repositories/reservations.repository';
 import { DepositCreditService } from 'src/reservations/service/deposit-credit.service';
 import { JOB_NAMES } from 'src/infrastructure/queue/queue.constants';
 import {
@@ -255,13 +254,12 @@ describe('4. Anticipos, vencimientos, rechazos, créditos y devoluciones', () =>
   });
 
   describe('rechazo', () => {
-    it('marca RECHAZADO con motivo, reinicia el plazo, reencola el vencimiento y la reserva sigue esperando depósito', async () => {
+    it('marca RECHAZADO con motivo y la reserva sigue esperando depósito sin plazo', async () => {
       const { client, reservations } = await book([
         world.secondary.treatmentId,
       ]);
       const id = reservations[0].id;
       await sendProof(id, client.phone);
-      const before = await reservationOf(id);
       fakeQueues.timeouts.jobs.length = 0;
 
       await reject.execute(id, world.admin.id, 'Comprobante ilegible');
@@ -271,17 +269,12 @@ describe('4. Anticipos, vencimientos, rechazos, créditos y devoluciones', () =>
       expect(deposit.rejectionReason).toBe('Comprobante ilegible');
       const after = await reservationOf(id);
       expect(after.status).toBe(ReservationStatus.PENDIENTE_DEPOSITO);
-      expect(after.depositClockStartedAt!.getTime()).toBeGreaterThanOrEqual(
-        before.depositClockStartedAt!.getTime(),
-      );
-      expect(after.depositExpiresAt!.getTime()).toBeGreaterThanOrEqual(
-        before.depositExpiresAt!.getTime(),
-      );
+      expect(after.depositExpiresAt).toBeNull();
       expect(
         fakeQueues.timeouts.jobs.some(
           (j) => j.name === JOB_NAMES.DEPOSITO_TIMEOUT,
         ),
-      ).toBe(true);
+      ).toBe(false);
     });
 
     it('rechazar un comprobante ya procesado se rechaza (aprobado o rechazado)', async () => {
@@ -323,35 +316,6 @@ describe('4. Anticipos, vencimientos, rechazos, créditos y devoluciones', () =>
       expect((await reservationOf(id)).status).toBe(
         ReservationStatus.CONFIRMADA,
       );
-    });
-
-    it('el rechazo es atómico: si falla reiniciar el plazo, el comprobante sigue PENDIENTE y el plazo intacto', async () => {
-      const { client, reservations } = await book([
-        world.secondary.treatmentId,
-      ]);
-      const id = reservations[0].id;
-      await sendProof(id, client.phone);
-      const before = await reservationOf(id);
-      jest
-        .spyOn(
-          moduleRef.get(ReservationsRepository),
-          'restartDepositDeadlineIfAwaiting',
-        )
-        .mockRejectedValueOnce(new Error('db caída'));
-      await new Promise((resolve) => setTimeout(resolve, 20));
-
-      await expect(reject.execute(id, world.admin.id, 'x')).rejects.toThrow(
-        'db caída',
-      );
-
-      const after = await reservationOf(id);
-      expect(after.depositClockStartedAt?.getTime()).toBe(
-        before.depositClockStartedAt?.getTime(),
-      );
-      expect(after.depositExpiresAt?.getTime()).toBe(
-        before.depositExpiresAt?.getTime(),
-      );
-      expect((await depositsOf(id))[0].status).toBe(DepositStatus.PENDIENTE);
     });
 
     it('el rechazo es atómico: si falla marcar el rechazo, el plazo de depósito no queda reiniciado', async () => {

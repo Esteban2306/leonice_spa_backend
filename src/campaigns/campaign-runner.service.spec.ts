@@ -121,7 +121,7 @@ function build(
       isPaused: jest.fn().mockResolvedValue(overrides.paused ?? false),
     } as unknown as ConduitSystemPauseService,
   );
-  return { runner, prisma, campaigns, send, update };
+  return { runner, prisma, campaigns, send, update, cache };
 }
 
 describe('CampaignRunnerService.tick', () => {
@@ -259,5 +259,26 @@ describe('CampaignRunnerService.tick', () => {
       where: { id: 'camp', status: CampaignStatus.RUNNING },
       data: { status: CampaignStatus.COMPLETED, finishedAt: MONDAY_10AM },
     });
+  });
+});
+
+describe('CampaignRunnerService lock distribuido', () => {
+  it.each([
+    ['otra réplica lo tiene', false],
+    ['Redis no responde', null],
+  ])('no corre el envío cuando %s', async (_caso, lock) => {
+    const { runner, cache } = build();
+    cache.setIfAbsent.mockResolvedValue(lock);
+    const tick = jest.spyOn(runner, 'tick');
+    await runner['run']();
+    expect(tick).not.toHaveBeenCalled();
+  });
+
+  it('corre el envío solo cuando obtiene el lock', async () => {
+    const { runner, cache } = build();
+    cache.setIfAbsent.mockResolvedValue(true);
+    const tick = jest.spyOn(runner, 'tick').mockResolvedValue('idle');
+    await runner['run']();
+    expect(tick).toHaveBeenCalledTimes(1);
   });
 });

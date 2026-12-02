@@ -7,7 +7,6 @@ import { ReservationStatus } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { ReservationsRepository } from '../repositories/reservations.repository';
 import { ReservationStateMachine } from '../domain/reservation-state-machine';
-import { DepositDeadlineService } from '../service/deposit-deadline.service';
 import { AppException } from '../../common/errors/app.exception';
 import { assertTreatmentRequiresAssessment } from '../validators/assert-requires-assessment';
 
@@ -16,7 +15,6 @@ export class ConfirmValoracionOrchestrator {
   constructor(
     private readonly repository: ReservationsRepository,
     private readonly prisma: PrismaService,
-    private readonly depositDeadline: DepositDeadlineService,
   ) {}
 
   async execute(
@@ -52,11 +50,6 @@ export class ConfirmValoracionOrchestrator {
     const scheduledEnd = new Date(
       reservation.scheduledStart.getTime() + finalDurationMinutes * 60_000,
     );
-    const depositClockStartedAt = new Date();
-    const depositExpiresAt = await this.depositDeadline.computeExpiry(
-      depositClockStartedAt,
-      reservation.scheduledStart,
-    );
 
     const applied = await this.repository.updateValoracionIfCurrent(
       reservationId,
@@ -66,8 +59,6 @@ export class ConfirmValoracionOrchestrator {
         finalDurationMinutes,
         scheduledEnd,
         status: ReservationStatus.PENDIENTE_DEPOSITO,
-        depositClockStartedAt,
-        depositExpiresAt,
       },
     );
     if (!applied) {
@@ -76,8 +67,6 @@ export class ConfirmValoracionOrchestrator {
 
     const updated = await this.repository.findById(reservationId);
     if (!updated) throw new NotFoundException('Reserva no encontrada');
-
-    await this.depositDeadline.scheduleTimeout(reservationId, depositExpiresAt);
 
     return updated;
   }

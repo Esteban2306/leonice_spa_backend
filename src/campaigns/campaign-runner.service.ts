@@ -79,7 +79,7 @@ export class CampaignRunnerService
         new Date().toISOString(),
         LOCK_TTL_SECONDS,
       );
-      if (acquired === false) return;
+      if (acquired !== true) return;
       await this.tick();
     } catch (error) {
       this.logger.error(

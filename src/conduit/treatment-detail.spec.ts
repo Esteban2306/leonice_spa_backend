@@ -43,7 +43,6 @@ function build(treatments: unknown[]) {
       activeFor: jest.fn(() => Promise.resolve([])),
       markUsed: jest.fn(() => Promise.resolve()),
     } as never,
-    { afterBooking: jest.fn(() => Promise.resolve(null)) } as never,
     {
       markDay: jest.fn(),
       markRange: jest.fn(),

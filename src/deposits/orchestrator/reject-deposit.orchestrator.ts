@@ -1,11 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { DepositStatus, ReservationStatus } from '@prisma/client';
+import { DepositStatus } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { DepositsRepository } from '../repositories/deposits.repositories';
 import { ReservationsRepository } from '../../reservations/repositories/reservations.repository';
 import { DomainException } from '../../common/exceptions/domain.exception';
 import { AppException } from '../../common/errors/app.exception';
-import { DepositDeadlineService } from '../../reservations/service/deposit-deadline.service';
 import { EventBusService } from '../../common/events/event.service';
 import { EVENT_TYPES } from '../../common/events/constants/event.types';
 
@@ -15,7 +14,6 @@ export class RejectDepositOrchestrator {
     private readonly prisma: PrismaService,
     private readonly repository: DepositsRepository,
     private readonly reservationsRepository: ReservationsRepository,
-    private readonly depositDeadline: DepositDeadlineService,
     private readonly eventBus: EventBusService,
   ) {}
 
@@ -34,51 +32,24 @@ export class RejectDepositOrchestrator {
 
     const reservation =
       await this.reservationsRepository.findByIdWithClientPhone(reservationId);
-    const isAwaitingDeposit =
-      reservation?.status === ReservationStatus.PENDIENTE_DEPOSITO;
-    const depositClockStartedAt = new Date();
-    const candidateExpiry = isAwaitingDeposit
-      ? await this.depositDeadline.computeExpiry(
-          depositClockStartedAt,
-          reservation.scheduledStart,
-        )
-      : null;
+    const rejected = await this.prisma.client.$transaction(async (tx) => {
+      const applied = await this.repository.markRejectedIfPending(
+        deposit.id,
+        adminUserId,
+        reason,
+        tx,
+      );
+      const record = applied
+        ? await this.repository.findById(deposit.id, tx)
+        : null;
+      if (!record) {
+        throw new AppException('DEPOSIT_CONCURRENT_CHANGE', {
+          details: { depositId: deposit.id },
+        });
+      }
 
-    const { rejected, newExpiry } = await this.prisma.client.$transaction(
-      async (tx) => {
-        const applied = await this.repository.markRejectedIfPending(
-          deposit.id,
-          adminUserId,
-          reason,
-          tx,
-        );
-        const record = applied
-          ? await this.repository.findById(deposit.id, tx)
-          : null;
-        if (!record) {
-          throw new AppException('DEPOSIT_CONCURRENT_CHANGE', {
-            details: { depositId: deposit.id },
-          });
-        }
-
-        const restarted = candidateExpiry
-          ? await this.reservationsRepository.restartDepositDeadlineIfAwaiting(
-              reservationId,
-              { depositClockStartedAt, depositExpiresAt: candidateExpiry },
-              tx,
-            )
-          : false;
-
-        return {
-          rejected: record,
-          newExpiry: restarted ? candidateExpiry : null,
-        };
-      },
-    );
-
-    if (newExpiry) {
-      await this.depositDeadline.scheduleTimeout(reservationId, newExpiry);
-    }
+      return record;
+    });
 
     if (reservation) {
       this.eventBus.publish(EVENT_TYPES.DEPOSIT_REJECTED, {
@@ -87,7 +58,7 @@ export class RejectDepositOrchestrator {
         clientId: reservation.clientId,
         clientPhone: reservation.client.phone,
         reason,
-        newDeadline: newExpiry,
+        newDeadline: null,
       });
     }
 

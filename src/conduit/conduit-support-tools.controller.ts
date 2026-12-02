@@ -19,7 +19,6 @@ import { ConduitHandoffDto } from './dto/conduit-handoff.dto';
 import { ConduitProductPurchaseDto } from './dto/conduit-product-purchase.dto';
 import { BusinessSettingsService } from '../business-settings/business-settings.service';
 import { ClientsRepository } from '../clients/repositories/clients.repository';
-import { EventBusService } from '../common/events/event.service';
 import { normalizePhone } from '../clients/utils/normalize-phone.util';
 import { ProductCatalogService } from '../products/catalog/product-catalog.service';
 import { toBotProducts } from './tools/bot-product-view';
@@ -54,7 +53,7 @@ import {
 } from './promotions/bot-promotion-offers';
 
 export const ADVICE_REASON_PREFIX =
-  'Pide que una profesional le recomiende qué le sirve (el bot espera tu respuesta en el chat y luego sigue): ';
+  'Pide recomendación (cierra con tratamiento y precio; el bot sigue minutos después de tu último mensaje): ';
 
 @Controller({ path: 'conduit', version: '1' })
 @ConduitTool()
@@ -62,7 +61,6 @@ export class ConduitSupportToolsController {
   constructor(
     private readonly businessSettings: BusinessSettingsService,
     private readonly clients: ClientsRepository,
-    private readonly eventBus: EventBusService,
     private readonly productCatalog: ProductCatalogService,
     private readonly treatments: TreatmentsService,
     private readonly handoffs: TeamHandoffService,

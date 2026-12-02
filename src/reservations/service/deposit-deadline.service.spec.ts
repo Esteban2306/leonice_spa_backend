@@ -1,7 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { Queue } from 'bullmq';
 import { JOB_NAMES } from '../../infrastructure/queue/queue.constants';
-import { OperatingScheduleRepository } from '../repositories/operating-schedule.repository';
 import { ReservationsRepository } from '../repositories/reservations.repository';
 import { DepositDeadlineService } from './deposit-deadline.service';
 
@@ -23,7 +22,6 @@ const buildFixture = (options: {
   const updates: Array<{ id: string; previous: Date; next: Date }> = [];
   const enqueued: Array<{ name: string; delay: number | undefined }> = [];
 
-  const scheduleRepository = {};
   const reservationsRepository = {
     findDepositDeadlinesRunningDuring: () =>
       Promise.resolve(options.running ?? []),
@@ -46,7 +44,6 @@ const buildFixture = (options: {
   };
 
   const service = new DepositDeadlineService(
-    scheduleRepository as unknown as OperatingScheduleRepository,
     reservationsRepository as unknown as ReservationsRepository,
     queue as unknown as Queue,
     { add: () => Promise.resolve({}) } as unknown as Queue,

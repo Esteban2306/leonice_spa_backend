@@ -323,18 +323,6 @@ export class ReservationsRepository {
     });
   }
 
-  async restartDepositDeadlineIfAwaiting(
-    id: string,
-    deadline: { depositClockStartedAt: Date; depositExpiresAt: Date },
-    client: PrismaClientOrTx = this.prisma.client,
-  ): Promise<boolean> {
-    const result = await client.reservation.updateMany({
-      where: { id, status: ReservationStatus.PENDIENTE_DEPOSITO },
-      data: deadline,
-    });
-    return result.count === 1;
-  }
-
   findDepositDeadlinesRunningDuring(
     params: { from: Date; until: Date },
     client: PrismaClientOrTx = this.prisma.client,
@@ -515,8 +503,6 @@ export class ReservationsRepository {
       finalDurationMinutes: number;
       scheduledEnd: Date;
       status: ReservationStatus;
-      depositClockStartedAt: Date;
-      depositExpiresAt: Date;
     },
     client: PrismaClientOrTx = this.prisma.client,
   ): Promise<boolean> {

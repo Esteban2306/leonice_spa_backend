@@ -17,7 +17,6 @@ import { PlacementCheckService } from '../service/placement-check.service';
 import { placementRejectionException } from '../domain/placement-rejection.exception';
 import { CreateReservationDto } from '../dto/create-reservation.dto';
 import { validateAdvancedWindow } from '../validators/validate-advance-window';
-import { DepositDeadlineService } from '../service/deposit-deadline.service';
 import { EventBusService } from '../../common/events/event.service';
 import { EVENT_TYPES } from '../../common/events/constants/event.types';
 import { getDayBoundaries } from '../domain/day-boundaries';
@@ -67,7 +66,6 @@ export class CreateReservationOrchestrator {
     private readonly placementCheck: PlacementCheckService,
     private readonly depositCredit: DepositCreditService,
     private readonly operatingSchedule: OperatingScheduleService,
-    private readonly depositDeadline: DepositDeadlineService,
     private readonly confirmDeposit: ConfirmDepositOrchestrator,
   ) {}
 
@@ -138,7 +136,6 @@ export class CreateReservationOrchestrator {
     const withoutDeposit = options.trustedIdentity && client.depositExempt;
     const categoryIds = [...new Set(treatments.map((t) => t.categoryId))];
     const { dayStart, dayEnd } = getDayBoundaries(requestedStart);
-    const depositClockStartedAt = new Date();
 
     const { reservations, resolvedSegments, creditAppliedIds } =
       await this.availabilityRepository.withCategoriesLock(
@@ -154,8 +151,6 @@ export class CreateReservationOrchestrator {
             : await this.depositCredit.findAvailableForClient(client.id, tx);
           const credit = availableCredits[0] ?? null;
           const hasCredit = credit !== null;
-          const startsDepositClock = !hasCredit && !withoutDeposit;
-          let depositExpiresAt: Date | null = null;
 
           for (const [index, draft] of draftSegments.entries()) {
             const treatment = treatments.find(
@@ -191,14 +186,6 @@ export class CreateReservationOrchestrator {
             const initialStatus = withoutDeposit
               ? ReservationStatus.CONFIRMADA
               : ReservationStatus.PENDIENTE_DEPOSITO;
-            if (startsDepositClock && depositExpiresAt === null) {
-              depositExpiresAt = await this.depositDeadline.computeExpiry(
-                depositClockStartedAt,
-                placement.scheduledStart,
-                tx,
-              );
-            }
-
             const createdReservation = await tx.reservation.create({
               data: {
                 clientId: client.id,
@@ -212,10 +199,6 @@ export class CreateReservationOrchestrator {
                 finalPrice: draft.price,
                 finalDurationMinutes: draft.durationMinutes,
                 comboGroupId,
-                depositClockStartedAt: startsDepositClock
-                  ? depositClockStartedAt
-                  : null,
-                depositExpiresAt,
               },
             });
 
@@ -253,16 +236,6 @@ export class CreateReservationOrchestrator {
     for (let i = 0; i < reservations.length; i++) {
       const reservation = reservations[i];
       const draft = draftSegments[i];
-
-      if (
-        reservation.status === ReservationStatus.PENDIENTE_DEPOSITO &&
-        reservation.depositExpiresAt
-      ) {
-        await this.depositDeadline.scheduleTimeout(
-          reservation.id,
-          reservation.depositExpiresAt,
-        );
-      }
 
       this.eventBus.publish(EVENT_TYPES.RESERVATION_CREATED, {
         reservationId: reservation.id,

@@ -85,7 +85,7 @@ describe('Clientas de confianza sin anticipo', () => {
       scheduledStart: futureSlot(4, 14).toISOString(),
     });
     expect(reservations[0].status).toBe(ReservationStatus.PENDIENTE_DEPOSITO);
-    expect(reservations[0].depositExpiresAt).not.toBeNull();
+    expect(reservations[0].depositExpiresAt).toBeNull();
   });
 
   it('una clienta normal sigue con anticipo aunque venga del panel', async () => {

@@ -753,7 +753,7 @@ describe('5. Procesos BullMQ: idempotencia, reintentos y duplicados', () => {
         where: { id: reservation.id },
       });
       expect(stored.status).toBe(ReservationStatus.PENDIENTE_DEPOSITO);
-      expect(stored.depositExpiresAt).not.toBeNull();
+      expect(stored.depositExpiresAt).toBeNull();
     });
   });
 

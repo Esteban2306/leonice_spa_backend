@@ -326,12 +326,7 @@ describe('entrega de orientación (solo el prompt)', () => {
       log: () => undefined,
     });
     expect(out.plan.map((p) => p.name)).toEqual(
-      expect.arrayContaining([
-        'registrar_cliente',
-        'crear_reserva_whatsapp',
-        'booking',
-        'prompt de conversación',
-      ]),
+      expect.arrayContaining(['prompt de conversación']),
     );
   });
 

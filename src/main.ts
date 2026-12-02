@@ -6,6 +6,17 @@ import { PinoLoggerService } from './common/logging/pino-logger.service';
 import { assertBusinessTimezone } from './config/timezone';
 import { configureApp } from './app.setup';
 
+/**
+ * La documentación solo se publica en desarrollo/pruebas o con
+ * ENABLE_SWAGGER=true; staging y producción no la exponen por omisión.
+ */
+function swaggerEnabled(nodeEnv: string, flag: string | undefined): boolean {
+  const normalized = flag?.trim().toLowerCase();
+  if (normalized === 'true') return true;
+  if (normalized === 'false') return false;
+  return nodeEnv === 'development' || nodeEnv === 'test';
+}
+
 async function bootstrap() {
   assertBusinessTimezone();
   const app = await NestFactory.create(AppModule, {
@@ -20,7 +31,7 @@ async function bootstrap() {
   app.useLogger(pinoLogger);
   configureApp(app);
 
-  if (nodeEnv !== 'production') {
+  if (swaggerEnabled(nodeEnv, config.get<string>('ENABLE_SWAGGER'))) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Leonice Spa API')
       .setDescription('API del backend de Leonice Spa')

@@ -1,5 +1,4 @@
 import { AvailabilityConsultedService } from './availability-consulted.service';
-import { ConduitPromotionOffersService } from './promotions/conduit-promotion-offers.service';
 import {
   BadRequestException,
   Body,
@@ -69,7 +68,6 @@ export class ConduitBookingToolsController {
     private readonly clientsRepository: ClientsRepository,
     private readonly cancellationLinks: CancellationLinkService,
     private readonly teamQuotes: TeamQuoteService,
-    private readonly promotionOffers: ConduitPromotionOffersService,
     private readonly consulted: AvailabilityConsultedService,
   ) {}
 

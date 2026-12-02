@@ -5,7 +5,6 @@ import { RequestContextService } from '../context/request-context.service';
 @Injectable()
 export class PinoLoggerService implements LoggerService {
   private readonly logger: PinoLogger;
-  private readonly isDevelopment = process.env.NODE_ENV === 'development';
 
   constructor(private readonly requestContext: RequestContextService) {
     this.logger = pino({
@@ -49,7 +48,6 @@ export class PinoLoggerService implements LoggerService {
   }
 
   private formatLogObject(
-    level: string,
     message: unknown,
     context?: string,
     optionalParams?: unknown[],
@@ -79,62 +77,32 @@ export class PinoLoggerService implements LoggerService {
   }
 
   log(message: string, ...optionalParams: unknown[]): void {
-    const logObj = this.formatLogObject(
-      'info',
-      message,
-      undefined,
-      optionalParams,
-    );
+    const logObj = this.formatLogObject(message, undefined, optionalParams);
     this.logger.info(logObj);
   }
 
   error(message: string, ...optionalParams: unknown[]): void {
-    const logObj = this.formatLogObject(
-      'error',
-      message,
-      undefined,
-      optionalParams,
-    );
+    const logObj = this.formatLogObject(message, undefined, optionalParams);
     this.logger.error(logObj);
   }
 
   warn(message: string, ...optionalParams: unknown[]): void {
-    const logObj = this.formatLogObject(
-      'warn',
-      message,
-      undefined,
-      optionalParams,
-    );
+    const logObj = this.formatLogObject(message, undefined, optionalParams);
     this.logger.warn(logObj);
   }
 
   debug?(message: string, ...optionalParams: unknown[]): void {
-    const logObj = this.formatLogObject(
-      'debug',
-      message,
-      undefined,
-      optionalParams,
-    );
+    const logObj = this.formatLogObject(message, undefined, optionalParams);
     this.logger.debug(logObj);
   }
 
   verbose?(message: string, ...optionalParams: unknown[]): void {
-    const logObj = this.formatLogObject(
-      'trace',
-      message,
-      undefined,
-      optionalParams,
-    );
+    const logObj = this.formatLogObject(message, undefined, optionalParams);
     this.logger.trace(logObj);
   }
 
   fatal?(message: string, ...optionalParams: unknown[]): void {
-    const logObj = this.formatLogObject(
-      'fatal',
-      message,
-      undefined,
-      optionalParams,
-    );
+    const logObj = this.formatLogObject(message, undefined, optionalParams);
     this.logger.fatal(logObj);
   }
 }

@@ -13,6 +13,7 @@ const KIT_CATEGORY = '6c4f5f4b-2a85-4d8b-9a9a-3e1b2a6e4444';
 
 function build(overlap: { id: string; name: string } | null = null) {
   const repository = {
+    findMany: jest.fn().mockResolvedValue([]),
     findOverlapping: jest.fn().mockResolvedValue(overlap),
     targetExists: jest.fn().mockResolvedValue(true),
     create: jest.fn().mockResolvedValue({ id: 'new' }),
@@ -167,5 +168,48 @@ describe('PromotionsService', () => {
       'p1',
       expect.objectContaining({ productId: PRODUCT, treatmentId: null }),
     );
+  });
+
+  describe('vista pública', () => {
+    it('solo lista promociones activas y vigentes aunque pidan inactivas o vencidas', async () => {
+      const { service, repository } = build();
+      await service.findPublic({
+        isActive: false,
+        validity: 'EXPIRED',
+      } as never);
+      expect(repository.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ isActive: true, validity: 'CURRENT' }),
+      );
+    });
+
+    it('permite ver las próximas pero nunca las vencidas', async () => {
+      const { service, repository } = build();
+      await service.findPublic({ validity: 'UPCOMING' } as never);
+      expect(repository.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ isActive: true, validity: 'UPCOMING' }),
+      );
+    });
+
+    it('oculta por id una promoción vencida o inactiva', async () => {
+      const { service, repository } = build();
+      await expect(
+        service.findOnePublic('p1', new Date('2026-12-01T00:00:00Z')),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      repository.findById.mockResolvedValueOnce({
+        id: 'p2',
+        isActive: false,
+        endsAt: new Date('2027-01-01T00:00:00Z'),
+      });
+      await expect(
+        service.findOnePublic('p2', new Date('2026-12-01T00:00:00Z')),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('entrega por id una promoción activa y vigente', async () => {
+      const { service } = build();
+      await expect(
+        service.findOnePublic('p1', new Date('2026-11-05T00:00:00Z')),
+      ).resolves.toMatchObject({ id: 'p1' });
+    });
   });
 });

@@ -91,7 +91,7 @@ describe('E2E: recorrido completo de una clienta (HTTP, Postgres y Redis reales)
     expect(created.status).toBe(201);
     const first = (created.body as ReservationBody).reservations[0];
     expect(first.status).toBe(ReservationStatus.PENDIENTE_DEPOSITO);
-    expect(first.depositExpiresAt).not.toBeNull();
+    expect(first.depositExpiresAt).toBeNull();
 
     const proof = await sendProof(first.id, client.phone);
     expectStatus(proof, 201);

@@ -49,7 +49,6 @@ describe('anticipos pendientes de la clienta', () => {
       reservationId: 'reciente',
       forThisDeposit: true,
       appointment: expect.stringContaining('28 de noviembre') as unknown,
-      depositDueBy: expect.stringContaining('23 de noviembre') as unknown,
     });
     expect(out.candidates[1].forThisDeposit).toBe(false);
     expect(out.releasedForMissingDeposit).toBeNull();

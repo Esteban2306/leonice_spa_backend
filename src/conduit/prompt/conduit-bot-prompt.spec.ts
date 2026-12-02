@@ -171,7 +171,8 @@ describe('prompt del asistente de Leonice', () => {
     );
     expect(t).toMatch(/los 2 o 3 cupos más cercanos/);
     expect(t).toMatch(/un solo mensaje ordenado/);
-    expect(t).toMatch(/envíe aquí la foto del comprobante/);
+    expect(t).toMatch(/envíe aquí la foto del comprobante cuando pueda/);
+    expect(t).toMatch(/\(sin plazos\)/);
   });
 
   it('manda el menú de servicios completo y con formato, y ofrece el enlace de la web', () => {
