@@ -11,8 +11,9 @@ import { configureApp } from './app.setup';
  * ENABLE_SWAGGER=true; staging y producción no la exponen por omisión.
  */
 function swaggerEnabled(nodeEnv: string, flag: string | undefined): boolean {
-  if (flag === 'true') return true;
-  if (flag === 'false') return false;
+  const normalized = flag?.trim().toLowerCase();
+  if (normalized === 'true') return true;
+  if (normalized === 'false') return false;
   return nodeEnv === 'development' || nodeEnv === 'test';
 }
 

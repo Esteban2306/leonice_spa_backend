@@ -18,6 +18,7 @@ function build(stored: string | null = null) {
   const redis = {
     get: jest.fn().mockResolvedValue(stored),
     incr: jest.fn().mockResolvedValue(1),
+    ttl: jest.fn().mockResolvedValue(900),
     expire: jest.fn().mockResolvedValue(1),
     del: jest.fn().mockResolvedValue(1),
   };
@@ -98,5 +99,17 @@ describe('PhoneAttemptsInterceptor', () => {
     await expect(
       lastValueFrom(await interceptor.intercept(context, next)),
     ).resolves.toBe('ok');
+  });
+
+  it('repone el vencimiento si la clave quedó sin TTL', async () => {
+    const { redis, interceptor, context, handler } = build();
+    redis.incr.mockResolvedValue(3);
+    redis.ttl.mockResolvedValue(-1);
+    const next = handler(() => throwError(() => new ForbiddenException()));
+    await expect(
+      lastValueFrom(await interceptor.intercept(context, next)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await flush();
+    expect(redis.expire).toHaveBeenCalledWith(expect.any(String), 900);
   });
 });

@@ -64,7 +64,9 @@ export class PhoneAttemptsInterceptor implements NestInterceptor {
   private async record(key: string): Promise<void> {
     try {
       const count = await this.redis.incr(key);
-      if (count === 1) {
+      // Si una vez falló el expire, la clave quedaría sin vencimiento y la
+      // reserva bloqueada para siempre: se repone cuando falta el TTL.
+      if (count === 1 || (await this.redis.ttl(key)) === -1) {
         await this.redis.expire(key, PHONE_FAILURE_WINDOW_SECONDS);
       }
     } catch (error) {
