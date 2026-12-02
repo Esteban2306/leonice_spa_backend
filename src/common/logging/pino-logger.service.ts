@@ -5,7 +5,6 @@ import { RequestContextService } from '../context/request-context.service';
 @Injectable()
 export class PinoLoggerService implements LoggerService {
   private readonly logger: PinoLogger;
-  private readonly isDevelopment = process.env.NODE_ENV === 'development';
 
   constructor(private readonly requestContext: RequestContextService) {
     this.logger = pino({
