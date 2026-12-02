@@ -81,6 +81,7 @@ describe('S6. CORS, cookies, CSRF, HTTPS y cabeceras de seguridad', () => {
       expect(Object.keys(res.body).sort()).toEqual([
         'database',
         'redis',
+        'schema',
         'status',
         'timestamp',
       ]);
@@ -96,12 +97,15 @@ describe('S6. CORS, cookies, CSRF, HTTPS y cabeceras de seguridad', () => {
       }
     });
 
-    it('Swagger solo se publica fuera de producción', () => {
+    it('Swagger solo se publica en desarrollo/pruebas o con ENABLE_SWAGGER=true', () => {
       const main = readFileSync(join(process.cwd(), 'src/main.ts'), 'utf8');
-      expect(main).toMatch(/nodeEnv\s*!==\s*'production'/);
-      expect(main.indexOf('SwaggerModule.setup')).toBeGreaterThan(
-        main.indexOf("nodeEnv !== 'production'"),
+      expect(main).toMatch(
+        /nodeEnv\s*===\s*'development'\s*\|\|\s*nodeEnv\s*===\s*'test'/,
       );
+      expect(main).not.toMatch(/nodeEnv\s*!==\s*'production'/);
+      const gate = main.indexOf('if (swaggerEnabled(');
+      expect(gate).toBeGreaterThan(-1);
+      expect(main.indexOf('SwaggerModule.setup')).toBeGreaterThan(gate);
     });
   });
 

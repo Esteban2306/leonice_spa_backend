@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { ClientTagsService } from './tags/client-tags.service';
 import { ClientsService } from './clients.service';
 import { ClientsRepository } from './repositories/clients.repository';
@@ -99,5 +100,46 @@ describe('ClientsService.resolveOrCreateForBooking', () => {
       expect.objectContaining({ allergies: 'polen', whatsappJid: undefined }),
     );
     expect(consent.recordHealthDataConsent).toHaveBeenCalledWith('nuevo', 'v1');
+  });
+});
+
+describe('ClientsService.resolveOrCreateForBooking: alta simultánea', () => {
+  const uniquePhone = () =>
+    new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+      code: 'P2002',
+      clientVersion: 'test',
+      meta: { target: ['phone'] },
+    });
+
+  it('si otra solicitud creó a la clienta primero, reutiliza esa ficha en vez de fallar', async () => {
+    const { service, repository } = build();
+    repository.create.mockRejectedValueOnce(uniquePhone());
+    repository.findByPhone
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...existing, id: 'ganadora' });
+    const result = await service.resolveOrCreateForBooking({
+      phone: '3009998877',
+      name: 'Nueva',
+      birthDate: '1990-01-01',
+    });
+    expect(result.id).toBe('ganadora');
+  });
+
+  it('un error de unicidad que no es del teléfono se propaga', async () => {
+    const { service, repository } = build();
+    repository.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('Unique', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['whatsapp_jid'] },
+      }),
+    );
+    await expect(
+      service.resolveOrCreateForBooking({
+        phone: '3009998877',
+        name: 'Nueva',
+        birthDate: '1990-01-01',
+      }),
+    ).rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
   });
 });

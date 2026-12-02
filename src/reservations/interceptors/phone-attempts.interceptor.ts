@@ -6,6 +6,7 @@ import {
   Injectable,
   Logger,
   NestInterceptor,
+  Optional,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import type Redis from 'ioredis';
@@ -28,7 +29,9 @@ const KEY_PREFIX = 'reservation-phone-failures:';
 export class PhoneAttemptsInterceptor implements NestInterceptor {
   private readonly logger = new Logger(PhoneAttemptsInterceptor.name);
 
-  constructor(@Inject(REDIS_CLIENT) private readonly redis: Redis) {}
+  constructor(
+    @Optional() @Inject(REDIS_CLIENT) private readonly redis?: Redis,
+  ) {}
 
   async intercept(
     context: ExecutionContext,
@@ -38,45 +41,48 @@ export class PhoneAttemptsInterceptor implements NestInterceptor {
     const reservationId = request.params.id;
     if (typeof reservationId !== 'string') return next.handle();
 
+    const redis = this.redis;
+    if (!redis) return next.handle();
+
     const key = `${KEY_PREFIX}${reservationId}`;
-    if ((await this.failures(key)) >= MAX_PHONE_FAILURES) {
+    if ((await this.failures(redis, key)) >= MAX_PHONE_FAILURES) {
       throw new AppException('RATE_LIMITED');
     }
 
     return next.handle().pipe(
-      tap(() => void this.clear(key)),
+      tap(() => void this.clear(redis, key)),
       catchError((error: unknown) => {
-        if (isOwnershipFailure(error)) void this.record(key);
+        if (isOwnershipFailure(error)) void this.record(redis, key);
         return throwError(() => error);
       }),
     );
   }
 
-  private async failures(key: string): Promise<number> {
+  private async failures(redis: Redis, key: string): Promise<number> {
     try {
-      return Number((await this.redis.get(key)) ?? 0);
+      return Number((await redis.get(key)) ?? 0);
     } catch (error) {
       this.warn(error);
       return 0;
     }
   }
 
-  private async record(key: string): Promise<void> {
+  private async record(redis: Redis, key: string): Promise<void> {
     try {
-      const count = await this.redis.incr(key);
+      const count = await redis.incr(key);
       // Si una vez falló el expire, la clave quedaría sin vencimiento y la
       // reserva bloqueada para siempre: se repone cuando falta el TTL.
-      if (count === 1 || (await this.redis.ttl(key)) === -1) {
-        await this.redis.expire(key, PHONE_FAILURE_WINDOW_SECONDS);
+      if (count === 1 || (await redis.ttl(key)) === -1) {
+        await redis.expire(key, PHONE_FAILURE_WINDOW_SECONDS);
       }
     } catch (error) {
       this.warn(error);
     }
   }
 
-  private async clear(key: string): Promise<void> {
+  private async clear(redis: Redis, key: string): Promise<void> {
     try {
-      await this.redis.del(key);
+      await redis.del(key);
     } catch (error) {
       this.warn(error);
     }

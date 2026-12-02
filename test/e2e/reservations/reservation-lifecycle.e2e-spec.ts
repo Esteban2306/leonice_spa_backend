@@ -293,7 +293,7 @@ describe('Reservation lifecycle (e2e)', () => {
     );
   });
 
-  it('combo: el principal ancla la hora pedida, el acompañante se encadena después', async () => {
+  it('combo: todos los servicios empiezan a la hora pedida y comparten el mismo grupo', async () => {
     const start = futureDate(50, 8);
 
     const result = await createO.execute({
@@ -303,7 +303,7 @@ describe('Reservation lifecycle (e2e)', () => {
     });
 
     expect(result.reservations).toHaveLength(2);
-    expect(result.summary).toContain('organizada así');
+    expect(result.summary).toContain('al mismo tiempo');
 
     const principal = result.reservations.find(
       (r) => r.treatmentId === treatmentPrincipalId,
@@ -313,7 +313,7 @@ describe('Reservation lifecycle (e2e)', () => {
     )!;
 
     expect(principal.scheduledStart).toEqual(start);
-    expect(acompanante.scheduledStart).toEqual(principal.scheduledEnd);
+    expect(acompanante.scheduledStart).toEqual(start);
     expect(principal.comboGroupId).not.toBeNull();
     expect(principal.comboGroupId).toBe(acompanante.comboGroupId);
   });

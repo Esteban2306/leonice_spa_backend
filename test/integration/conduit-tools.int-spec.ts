@@ -35,6 +35,14 @@ describe('Herramientas del bot de Conduit (llamadas como las hace Conduit)', () 
     resetThrottle(app);
   });
 
+  // El bot debe consultar la disponibilidad del día antes de reservarlo.
+  const consultDay = (phone: string, slot: Date) =>
+    asConduit(
+      'get',
+      `/conduit/booking/availability?date=${slot.toISOString().slice(0, 10)}&treatmentId=${world.secondary.treatmentId}`,
+      phone,
+    );
+
   const asConduit = (
     method: 'get' | 'post' | 'patch',
     path: string,
@@ -176,6 +184,7 @@ describe('Herramientas del bot de Conduit (llamadas como las hace Conduit)', () 
       scheduledStart: futureSlot(12, 10).toISOString(),
     };
     const key = 'reintento-misma-clave-0001';
+    await consultDay(phone, futureSlot(12, 10));
     const first = await asConduit(
       'post',
       '/conduit/booking/reservations',
@@ -218,6 +227,7 @@ describe('Herramientas del bot de Conduit (llamadas como las hace Conduit)', () 
     const me = await asConduit('get', '/conduit/clients/me', phone);
     expect(me.body).toMatchObject({ registered: true, missingBirthDate: true });
 
+    await consultDay(phone, futureSlot(13, 10));
     const booking = (withBirthDate: boolean) =>
       asConduit('post', '/conduit/booking/reservations', phone).send({
         client: { phone, ...(withBirthDate && { birthDate }) },

@@ -73,6 +73,7 @@ const CONDUIT_TOOL_ALLOW_LIST = [
   'POST /api/v1/conduit/booking/reservations/reschedule',
   'POST /api/v1/conduit/clients',
   'POST /api/v1/conduit/handoff',
+  'POST /api/v1/conduit/handoff/advice',
   'POST /api/v1/conduit/handoff/owner',
   'POST /api/v1/conduit/products/purchase-request',
   'POST /api/v1/conduit/product-orders/payment',

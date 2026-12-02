@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ReservationStatus } from '@prisma/client';
 import request from 'supertest';
 import { IdempotencyService } from 'src/common/idempotency/idempotency.service';
@@ -91,12 +92,13 @@ describe('E2E: Redis real (caché, idempotencia, límites de uso y colas BullMQ)
 
   describe('límites de uso', () => {
     it('el endpoint público de cancelación responde 429 con aviso claro al pasar 10 intentos por minuto', async () => {
-      const id = '3f2a8f0e-1b7e-4c58-9a55-2d6f0c1e7a11';
       const statuses: number[] = [];
       let last: request.Response | undefined;
       for (let i = 0; i < 14; i++) {
+        // Una reserva distinta por intento: así se mide el límite por IP y
+        // no el bloqueo por reserva tras teléfonos equivocados.
         last = await request(ctx.server)
-          .patch(`${API}/reservations/${id}/cancel`)
+          .patch(`${API}/reservations/${randomUUID()}/cancel`)
           .send({ phone: '+573001112233', scope: 'SINGLE' });
         statuses.push(last.status);
       }
@@ -105,6 +107,27 @@ describe('E2E: Redis real (caché, idempotencia, límites de uso y colas BullMQ)
       );
       expect(statuses.slice(0, 10).every((s) => s !== 429)).toBe(true);
       expect((last!.body as { code: string }).code).toBe('RATE_LIMITED');
+    });
+
+    it('tras 5 teléfonos equivocados una reserva queda bloqueada, sin afectar a otra', async () => {
+      const blocked = randomUUID();
+      const statuses: number[] = [];
+      for (let i = 0; i < 7; i++) {
+        statuses.push(
+          (
+            await request(ctx.server)
+              .patch(`${API}/reservations/${blocked}/cancel`)
+              .send({ phone: '+573001112233', scope: 'SINGLE' })
+          ).status,
+        );
+      }
+      expect(statuses.slice(0, 5).every((s) => s !== 429)).toBe(true);
+      expect(statuses.slice(5)).toEqual([429, 429]);
+
+      const other = await request(ctx.server)
+        .patch(`${API}/reservations/${randomUUID()}/cancel`)
+        .send({ phone: '+573001112233', scope: 'SINGLE' });
+      expect(other.status).not.toBe(429);
     });
 
     it('el límite de reservas por teléfono frena el abuso de un mismo número y no afecta a otro', async () => {

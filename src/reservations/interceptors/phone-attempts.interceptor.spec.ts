@@ -112,4 +112,13 @@ describe('PhoneAttemptsInterceptor', () => {
     await flush();
     expect(redis.expire).toHaveBeenCalledWith(expect.any(String), 900);
   });
+
+  it('no hace nada si no hay cliente Redis disponible', async () => {
+    const { context, handler } = build();
+    const sinRedis = new PhoneAttemptsInterceptor();
+    const next = handler(() => of('ok'));
+    await expect(
+      lastValueFrom(await sinRedis.intercept(context, next)),
+    ).resolves.toBe('ok');
+  });
 });

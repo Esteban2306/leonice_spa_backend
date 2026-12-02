@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ClientTagKey } from '@prisma/client';
+import { ClientTagKey, Prisma } from '@prisma/client';
 import { ClientsRepository } from './repositories/clients.repository';
 import { ClientTagsService } from './tags/client-tags.service';
 import { ResolveClientDto } from './dto/resolve-client.dto';
@@ -25,6 +25,19 @@ import {
   toClientReservationSummary,
   toClientView,
 } from './domain/client-view';
+
+function isUniquePhoneViolation(error: unknown): boolean {
+  if (
+    !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+    error.code !== 'P2002'
+  ) {
+    return false;
+  }
+  const target = (error.meta as { target?: unknown } | undefined)?.target;
+  return Array.isArray(target)
+    ? target.includes('phone')
+    : typeof target === 'string' && target.includes('phone');
+}
 
 const MIN_NAME_QUERY = 2;
 const MIN_PHONE_DIGITS = 4;
@@ -86,16 +99,27 @@ export class ClientsService {
         this.consentService.assertValidConsent(dto.consent);
       }
 
-      const created = await this.repository.create({
-        phone: normalizedPhone,
-        name: dto.name,
-        birthDate: dto.birthDate
-          ? calendarDateToUtcMidnight(dto.birthDate)
-          : null,
-        whatsappJid,
-        allergies: dto.allergies,
-        isPregnant: dto.isPregnant || false,
-      });
+      let created: Awaited<ReturnType<ClientsRepository['create']>>;
+      try {
+        created = await this.repository.create({
+          phone: normalizedPhone,
+          name: dto.name,
+          birthDate: dto.birthDate
+            ? calendarDateToUtcMidnight(dto.birthDate)
+            : null,
+          whatsappJid,
+          allergies: dto.allergies,
+          isPregnant: dto.isPregnant || false,
+        });
+      } catch (error) {
+        // Dos solicitudes simultáneas de una clienta nueva pasan ambas el
+        // findByPhone: la que pierde la carrera reutiliza la ficha ya creada.
+        const concurrent = isUniquePhoneViolation(error)
+          ? await this.repository.findByPhone(normalizedPhone)
+          : null;
+        if (!concurrent) throw error;
+        return concurrent;
+      }
 
       if (hasSensitiveInput) {
         await this.consentService.recordHealthDataConsent(

@@ -349,6 +349,12 @@ describe('Aislamiento de identidad del bot: nunca datos de otra persona', () => 
       const brunoCount = await prisma.client.reservation.count({
         where: { clientId: bruno.clientId },
       });
+      const slot = futureSlot(18, 9);
+      await call(
+        'get',
+        `/conduit/booking/availability?date=${slot.toISOString().slice(0, 10)}&treatmentId=${world.tertiary.treatmentId}`,
+        asAlice(),
+      );
       const res = await call(
         'post',
         '/conduit/booking/reservations',
@@ -356,7 +362,7 @@ describe('Aislamiento de identidad del bot: nunca datos de otra persona', () => 
       ).send({
         client: { phone: bruno.phone },
         treatments: [world.tertiary.treatmentId],
-        scheduledStart: futureSlot(18, 9).toISOString(),
+        scheduledStart: slot.toISOString(),
       });
       expect(res.status).toBe(201);
       const created = (res.body as { reservations: { clientId: string }[] })
