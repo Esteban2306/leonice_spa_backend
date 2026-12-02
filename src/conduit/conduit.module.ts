@@ -3,7 +3,6 @@ import { ConduitProductOrdersController } from './conduit-product-orders.control
 import { Module } from '@nestjs/common';
 import { ConduitApiClient } from './client/conduit-api.client';
 import { ConduitTemplateResolver } from './templates/conduit-template-resolver';
-import { HmacSignatureGuard } from './guards/hmac-signature.guard';
 import { ConduitWebhooksController } from './conduit.controller';
 import { ConduitMessageDeliveryLogRepository } from './repositories/conduit-message-delivery-log.repository';
 import { ConduitMessageEventsService } from './service/conduit-message-events.service';
@@ -60,7 +59,6 @@ import { ConduitPromotionOffersService } from './promotions/conduit-promotion-of
     ConduitApiClient,
     ConduitSystemPauseService,
     ConduitTemplateResolver,
-    HmacSignatureGuard,
     ConduitMessageDeliveryLogRepository,
     ConduitMessageEventsService,
     ConduitWebhookSignatureGuard,
@@ -79,7 +77,6 @@ import { ConduitPromotionOffersService } from './promotions/conduit-promotion-of
     ConduitApiClient,
     ConduitSystemPauseService,
     ConduitTemplateResolver,
-    HmacSignatureGuard,
   ],
 })
 export class ConduitModule {}
