@@ -30,6 +30,7 @@ export interface ShowcaseTreatmentCard {
   durationMaxMinutes: number | null;
   videoUrl: string | null;
   posterUrl: string | null;
+  imageUrl: string | null;
   benefits: string[];
   stepCount: number;
   contentNeedsReview: boolean;
@@ -150,6 +151,7 @@ export function toTreatmentCard(
       treatment.baseDurationMaxMinutes ?? treatment.baseDurationMinMinutes,
     videoUrl: treatment.videoUrl,
     posterUrl: treatment.posterUrl,
+    imageUrl: treatment.imageUrl,
     benefits: treatment.benefits,
     stepCount: treatment.steps.length,
     contentNeedsReview: treatment.contentNeedsReview,
