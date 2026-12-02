@@ -511,7 +511,7 @@ export const TREATMENT_CONTENT: CategoryContent[] = [
           'Tu tono se ve más intenso y luminoso. El efecto es temporal: se va suavizando con los lavados (suele durar entre 4 y 6 semanas, y menos si lavas a diario).',
         aftercare: [
           'Usa shampoo sin sulfatos y para cabello con color.',
-          'Lava con agua tibia o fría para que el pigmento dure más.',
+          'Lava con agua tibia, no muy caliente, para que el pigmento dure más.',
           'Protege tu cabello del sol y del cloro.',
         ],
         considerations: [
@@ -567,9 +567,9 @@ export const TREATMENT_CONTENT: CategoryContent[] = [
         results:
           'Sales con el color que acordamos, brillante y con un cabello más suave que después de un tinte convencional. Los resultados dependen del color de partida y del estado de tu cabello.',
         aftercare: [
-          'Espera entre 24 y 48 horas antes de lavarte el cabello para que el color se fije.',
+          'Espera al menos 48 horas antes del primer lavado para que la cutícula cierre y el color se fije.',
           'Usa shampoo, acondicionador y mascarilla para cabello con color, sin sulfatos.',
-          'Lava con agua tibia o fría para que el color dure más.',
+          'Lava con agua tibia, no muy caliente, para que el color dure más.',
           'Aplica protector térmico antes de secador o plancha y protege tu cabello del sol y del cloro.',
         ],
         considerations: [
