@@ -65,8 +65,23 @@ describe('confirmación de efectos: coherencia del prompt con el sistema', () =>
       CONDUIT_BOT_PROMPT_TEMPLATE,
       '- "Para mí y para mi hija"',
     );
-    expect(rule).toContain('el anticipo de ambas (paso 6)');
+    expect(rule).toContain('anticipo de ambas en un mensaje (paso 6)');
     expect(rule).not.toContain('con ambas citas y el anticipo');
+  });
+
+  it('con dos personas el turno con día y hora termina en un solo resumen y el sí crea sin volver a consultar', () => {
+    const rule = line(
+      CONDUIT_BOT_PROMPT_TEMPLATE,
+      '- "Para mí y para mi hija"',
+    );
+    expect(rule).toContain('en ese turno consulta disponibilidad de cada una');
+    expect(rule).toContain(
+      'pregunta una vez persona, servicio, día, hora y precio',
+    );
+    expect(rule).toContain(
+      'Su sí confirma: crear_reserva_whatsapp una vez por persona',
+    );
+    expect(rule).toContain('sin consultar ni resumir');
   });
 
   it('reagendar usa el reservationId, propone y ejecuta en el turno del sí, y no repite la confirmación', () => {
