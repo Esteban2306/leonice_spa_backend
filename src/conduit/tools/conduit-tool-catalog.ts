@@ -284,17 +284,21 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'disponibilidad_combo',
     description:
-      'Horarios libres, uno por hora, para uno o varios servicios (en un combo todos empiezan a la misma hora) en un rango de días. Usa purpose=RESCHEDULE cuando la clienta va a reagendar.',
+      'Horarios libres, uno por hora, para uno o varios servicios (en un combo todos empiezan a la misma hora) en un rango de días. Al reagendar usa purpose=RESCHEDULE y pasa reservationId (la cita de reservas_proximas): el sistema toma el servicio de esa cita, no mandes treatmentIds.',
     httpMethod: 'GET',
     path: '/conduit/booking/availability/calendar',
     parametersSchema: {
       type: 'object',
-      required: ['treatmentIds', 'from', 'to'],
+      required: ['from', 'to'],
       properties: {
         treatmentIds: {
           type: 'string',
-          description: 'IDs de servicios separados por coma (máximo 5)',
+          description:
+            'IDs de servicios (treatmentId) separados por coma, máximo 5. Nunca el reservationId de una cita. Omítelo si pasas reservationId',
         },
+        reservationId: UUID(
+          'Solo al reagendar: cita devuelta por reservas_proximas. Reemplaza a treatmentIds',
+        ),
         from: DATE('Primer día'),
         to: DATE('Último día'),
         purpose: { enum: ['CREATE', 'RESCHEDULE'] },
@@ -414,7 +418,7 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'reservas_proximas',
     description:
-      'Citas futuras de la clienta del chat, agrupadas por día; si una cita es para otra persona trae para con su nombre. Úsala antes de consultar, cancelar o reagendar.',
+      'Citas futuras de la clienta del chat, agrupadas por día; cada cita trae reservationId (para cancelar o reagendar) y treatmentId (el servicio). Si una cita es para otra persona trae para con su nombre. Úsala antes de consultar, cancelar o reagendar.',
     httpMethod: 'GET',
     path: '/conduit/booking/reservations/upcoming',
     injectPhoneParamName: 'phone',

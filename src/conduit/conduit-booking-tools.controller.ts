@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Post,
   Query,
   Req,
@@ -21,7 +22,7 @@ import {
   type RequestWithConduitContact,
 } from './interceptors/conduit-contact.interceptor';
 import { RescheduleReservationOrchestrator } from '../reservations/orchestrators/reschedule-reservation.orchestrator';
-import { GetAvailabilityCalendarDto } from '../reservations/dto/get-availability-calendar.dto';
+import { ConduitAvailabilityCalendarDto } from './dto/conduit-availability-calendar.dto';
 import {
   prioritizePromoted,
   toBotTreatmentListItem,
@@ -142,30 +143,95 @@ export class ConduitBookingToolsController {
 
   /**
    * Disponibilidad de uno o varios servicios (combo) en un rango de días.
-   * Con purpose=RESCHEDULE considera la reserva que se moverá.
+   * Al reagendar se puede pasar `reservationId` (la cita a mover) en lugar de
+   * los servicios: el servidor toma el servicio de esa cita.
    */
   @ConduitToolOptionsMeta({ publicData: true })
   @Get('availability/calendar')
   async getAvailabilityCalendar(
-    @Query() query: GetAvailabilityCalendarDto,
+    @Query() query: ConduitAvailabilityCalendarDto,
     @Req() req: RequestWithConduitContact,
   ) {
-    if (query.purpose !== 'RESCHEDULE') {
-      await this.consulted.markRange(
-        req.conduitContact?.phone,
-        query.from,
-        query.to,
+    const phone = req.conduitContact?.phone;
+    const rescheduling =
+      query.purpose === 'RESCHEDULE' || query.reservationId !== undefined;
+    if (query.reservationId !== undefined && query.purpose === 'CREATE') {
+      throw new BadRequestException(
+        'reservationId solo se usa para reagendar (purpose=RESCHEDULE).',
       );
     }
+    const treatmentIds = await this.calendarTreatments(query, phone);
+
+    if (!rescheduling) {
+      await this.consulted.markRange(phone, query.from, query.to);
+    }
     const [calendar, assessment] = await Promise.all([
-      this.reservationsService.getAvailabilityCalendar(query),
-      this.availabilityNotes(query.treatmentIds, query.from, req),
+      this.reservationsService
+        .getAvailabilityCalendar({
+          treatmentIds,
+          from: query.from,
+          to: query.to,
+          purpose: query.purpose,
+        })
+        .catch((error: unknown) => {
+          // Con reservationId el servicio salió de la cita: el aviso sobre
+          // mezclar ids no aplica y confundiría.
+          throw query.reservationId === undefined
+            ? this.withTreatmentIdHint(error)
+            : error;
+        }),
+      // Al reagendar la cita ya está apartada: la valoración previa y la
+      // promoción vigente no aplican y solo llevan al modelo a preguntar de más.
+      rescheduling
+        ? Promise.resolve({})
+        : this.availabilityNotes(treatmentIds, query.from, req),
     ]);
     return {
       ...calendar,
       days: onePerHourByDay(calendar.days),
       ...assessment,
     };
+  }
+
+  /**
+   * Servicios a consultar. Con `reservationId` se toman de la cita, buscada solo
+   * entre las próximas de la clienta verificada del chat: una cita ajena o
+   * inexistente es indistinguible (misma respuesta) y no se filtra nada.
+   */
+  private async calendarTreatments(
+    query: ConduitAvailabilityCalendarDto,
+    phone: string | null | undefined,
+  ): Promise<string[]> {
+    if (query.reservationId === undefined) {
+      if (!query.treatmentIds?.length) {
+        throw new BadRequestException(
+          'Indica treatmentIds (ids de servicio) o, para reagendar, reservationId.',
+        );
+      }
+      return query.treatmentIds;
+    }
+    if (!phone) throw new AppException('CONTACT_NOT_VERIFIED');
+    const { days } = await this.cancelReservation.listUpcomingByPhone(phone);
+    const own = days
+      .flatMap((day) => day.reservations)
+      .find((r) => r.reservationId === query.reservationId);
+    if (!own) {
+      throw new NotFoundException(
+        'No encontré esa cita entre las próximas citas de la clienta. Usa un reservationId devuelto por reservas_proximas.',
+      );
+    }
+    return [own.treatmentId];
+  }
+
+  /**
+   * El error genérico "tratamientos no existen" no le dice al modelo qué corregir
+   * y es el que provoca confundir el id de una cita con el de un servicio.
+   */
+  private withTreatmentIdHint(error: unknown): unknown {
+    if (!(error instanceof NotFoundException)) return error;
+    return new NotFoundException(
+      `${error.message}. treatmentIds debe contener ids de servicio (treatmentId de reservas_proximas, o id de listar_tratamientos), nunca el reservationId de una cita. Para reagendar pasa reservationId con purpose=RESCHEDULE.`,
+    );
   }
 
   private async availabilityNotes(

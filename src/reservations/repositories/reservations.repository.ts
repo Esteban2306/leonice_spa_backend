@@ -233,6 +233,7 @@ export class ReservationsRepository {
         scheduledStart: true,
         scheduledEnd: true,
         comboGroupId: true,
+        treatmentId: true,
         dependent: { select: { name: true } },
         treatment: { select: { name: true } },
       },

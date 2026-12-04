@@ -60,6 +60,7 @@ export class CancelReservationOrchestrator {
         date,
         reservations: rows.map((r) => ({
           reservationId: r.id,
+          treatmentId: r.treatmentId,
           treatment: r.treatment.name,
           ...(r.dependent && { para: r.dependent.name }),
           scheduledStart: r.scheduledStart,
