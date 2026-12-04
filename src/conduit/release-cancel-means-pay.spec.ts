@@ -1,6 +1,5 @@
 import {
   CANCEL_MEANS_PAY_RELEASE,
-  RELEASE,
   intentDefinition,
   loadBaseline,
   sameFields,
@@ -12,10 +11,6 @@ import { CONDUIT_BOT_PROMPT_TEMPLATE } from './prompt/conduit-bot-prompt';
 
 describe('entrega «cancelar» como pago y saludos', () => {
   const baseline = loadBaseline(CANCEL_MEANS_PAY_RELEASE.id);
-
-  it('es la entrega por defecto', () => {
-    expect(RELEASE.id).toBe(CANCEL_MEANS_PAY_RELEASE.id);
-  });
 
   it('la foto anterior trae solo lo que cambia y de verdad cambió', () => {
     expect(Object.keys(baseline.intents).sort()).toEqual(

@@ -226,6 +226,22 @@ export const CANCEL_MEANS_PAY_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const EFFECT_CONFIRMATION_RELEASE: ReleaseManifest = {
+  id: '2026-12-04-confirmacion-de-efectos',
+  intents: ['booking'],
+  tools: [
+    'crear_reserva_whatsapp',
+    'reagendar_reserva_whatsapp',
+    'disponibilidad_combo',
+    'reservas_proximas',
+  ],
+  templates: [],
+  prompt: true,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const RELEASES: readonly ReleaseManifest[] = [
   SOFIA_RELEASE,
   GUIDANCE_RELEASE,
@@ -241,6 +257,7 @@ export const RELEASES: readonly ReleaseManifest[] = [
   OPTIONAL_BIRTH_DATE_RELEASE,
   NO_DEPOSIT_DEADLINE_RELEASE,
   CANCEL_MEANS_PAY_RELEASE,
+  EFFECT_CONFIRMATION_RELEASE,
 ];
 
 export const RELEASE = RELEASES[RELEASES.length - 1];

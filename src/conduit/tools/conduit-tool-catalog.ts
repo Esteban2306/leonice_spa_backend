@@ -352,11 +352,11 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'crear_reserva_whatsapp',
     description:
-      'Crea la reserva cuando la clienta confirmó servicio(s), fecha y hora exactos. Llámala una sola vez y comunica el estado y el resumen que devuelva (el precio ya incluye la promoción vigente).',
+      'Crea la reserva cuando la clienta confirmó servicio(s), fecha y hora exactos. Llámala una sola vez. El sistema le entrega a la clienta la confirmación (servicio, día, hora y estado): no la repitas. El precio ya incluye la promoción vigente.',
     httpMethod: 'POST',
     path: '/conduit/booking/reservations',
     injectPhoneParamName: 'client.phone',
-    effectMode: 'SHADOW',
+    effectMode: 'ACTIVE',
     confirmationPath: 'customerConfirmation',
     parametersSchema: {
       type: 'object',
@@ -431,11 +431,11 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'reagendar_reserva_whatsapp',
     description:
-      'Mueve una cita a un horario devuelto por disponibilidad_combo con purpose=RESCHEDULE, tras confirmación explícita.',
+      'Mueve una cita a un horario devuelto por disponibilidad_combo con purpose=RESCHEDULE, tras confirmación explícita. El sistema le confirma el cambio a la clienta: no lo repitas.',
     httpMethod: 'POST',
     path: '/conduit/booking/reservations/reschedule',
     injectPhoneParamName: 'phone',
-    effectMode: 'SHADOW',
+    effectMode: 'ACTIVE',
     confirmationPath: 'customerConfirmation',
     parametersSchema: {
       type: 'object',
