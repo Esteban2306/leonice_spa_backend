@@ -39,6 +39,7 @@ import { GetAvailabilityDto } from '../reservations/dto/get-availability.dto';
 import { ConduitCreateReservationDto } from './dto/conduit-create-reservation.dto';
 import { CancellationLinkService } from '../reservations/service/cancellation-link.service';
 import { CancelReservationOrchestrator } from '../reservations/orchestrators/cancel-reservation.orchestrator';
+import { buildRescheduleConfirmation } from '../reservations/domain/reservation-customer-confirmation';
 import {
   ConduitCancelReservationDto,
   ConduitRescheduleReservationDto,
@@ -295,15 +296,23 @@ export class ConduitBookingToolsController {
   @ConduitToolOptionsMeta({ requiresVerifiedContact: true })
   @HttpCode(HttpStatus.OK)
   @Post('reservations/reschedule')
-  reschedule(
+  async reschedule(
     @Body() dto: ConduitRescheduleReservationDto,
     @VerifiedPhone() phone: string,
   ) {
-    return this.rescheduleReservation.execute(
+    const reservation = await this.rescheduleReservation.execute(
       dto.reservationId,
       phone,
       new Date(dto.newScheduledStart),
     );
+    return {
+      ...reservation,
+      customerConfirmation: buildRescheduleConfirmation({
+        scheduledStart: reservation.scheduledStart,
+        status: reservation.status,
+        forDependent: reservation.dependentId !== null,
+      }),
+    };
   }
 
   private async resolveTreatmentIds(

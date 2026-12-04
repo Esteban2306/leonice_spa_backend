@@ -369,6 +369,8 @@ export function toolDefinition(
     injectPhoneParamName: tool.injectPhoneParamName ?? null,
     pausesBotMinutes: tool.pausesBotMinutes ?? null,
     pinResultInMemory: tool.pinResultInMemory ?? false,
+    effectMode: tool.effectMode ?? 'OFF',
+    confirmationPath: tool.confirmationPath ?? null,
   };
 }
 
@@ -401,6 +403,8 @@ const remoteTool = (tool: Record<string, unknown>) => ({
   ...tool,
   requiresImageAttachment: tool.requiresImageAttachment ?? false,
   pinResultInMemory: tool.pinResultInMemory ?? false,
+  effectMode: tool.effectMode ?? 'OFF',
+  confirmationPath: tool.confirmationPath ?? null,
 });
 
 const listOf = <T>(value: T[] | { data: T[] } | null): T[] =>

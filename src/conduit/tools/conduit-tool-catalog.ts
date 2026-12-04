@@ -9,6 +9,9 @@ export interface ConduitToolDefinition {
   injectPhoneParamName?: string;
   pausesBotMinutes?: number;
   pinResultInMemory?: boolean;
+  /** Herramienta de efecto: Conduit entrega tal cual el texto de `confirmationPath` de la respuesta. */
+  effectMode?: 'OFF' | 'SHADOW' | 'ACTIVE';
+  confirmationPath?: string;
   requiresImageAttachment?: boolean;
   imageParamName?: string;
 }
@@ -349,6 +352,8 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
     httpMethod: 'POST',
     path: '/conduit/booking/reservations',
     injectPhoneParamName: 'client.phone',
+    effectMode: 'SHADOW',
+    confirmationPath: 'customerConfirmation',
     parametersSchema: {
       type: 'object',
       required: ['client', 'scheduledStart'],
@@ -426,6 +431,8 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
     httpMethod: 'POST',
     path: '/conduit/booking/reservations/reschedule',
     injectPhoneParamName: 'phone',
+    effectMode: 'SHADOW',
+    confirmationPath: 'customerConfirmation',
     parametersSchema: {
       type: 'object',
       required: ['phone', 'reservationId', 'newScheduledStart'],

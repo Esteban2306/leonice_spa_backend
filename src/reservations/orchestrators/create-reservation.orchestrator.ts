@@ -35,6 +35,7 @@ import {
   buildBookingSummary,
   BookedSegmentSummary,
 } from '../domain/reservation-booking-summary';
+import { buildCustomerConfirmation } from '../domain/reservation-customer-confirmation';
 import { assertNoDuplicateTreatmentsInRequest } from '../validators/assert-no-duplicate-treatments-in-request';
 import { determineTreatmentPricing } from 'src/catalog/treatments/validators/compute-treatment-pricing';
 import { PromotionsService } from 'src/promotions/promotions.service';
@@ -51,6 +52,8 @@ export interface CreateReservationOptions extends ResolveClientOptions {
 export interface CreateReservationResult {
   reservations: Reservation[];
   summary: string;
+  /** Texto de confirmación para la clienta; Conduit lo entrega tal cual. */
+  customerConfirmation: string;
   creditAppliedReservationIds: string[];
 }
 
@@ -269,6 +272,11 @@ export class CreateReservationOrchestrator {
     return {
       reservations,
       summary: buildBookingSummary(resolvedSegments),
+      customerConfirmation: buildCustomerConfirmation({
+        segments: resolvedSegments,
+        status: reservations[0].status,
+        dependentName: dependent?.name,
+      }),
       creditAppliedReservationIds: creditAppliedIds,
     };
   }
