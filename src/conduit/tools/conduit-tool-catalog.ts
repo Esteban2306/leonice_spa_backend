@@ -9,6 +9,9 @@ export interface ConduitToolDefinition {
   injectPhoneParamName?: string;
   pausesBotMinutes?: number;
   pinResultInMemory?: boolean;
+  /** Herramienta de efecto: Conduit entrega tal cual el texto de `confirmationPath` de la respuesta. */
+  effectMode?: 'OFF' | 'SHADOW' | 'ACTIVE';
+  confirmationPath?: string;
   requiresImageAttachment?: boolean;
   imageParamName?: string;
 }
@@ -281,7 +284,7 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'disponibilidad_combo',
     description:
-      'Horarios libres, uno por hora, para uno o varios servicios (en un combo todos empiezan a la misma hora) en un rango de días. Usa purpose=RESCHEDULE cuando la clienta va a reagendar.',
+      'Horarios libres, uno por hora, para uno o varios servicios (en un combo todos empiezan a la misma hora) en un rango de días. Pasa siempre treatmentIds (ids de listar_tratamientos; al reagendar, el treatmentId de la cita en reservas_proximas). Al reagendar usa además purpose=RESCHEDULE y el reservationId de esa cita.',
     httpMethod: 'GET',
     path: '/conduit/booking/availability/calendar',
     parametersSchema: {
@@ -290,8 +293,12 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
       properties: {
         treatmentIds: {
           type: 'string',
-          description: 'IDs de servicios separados por coma (máximo 5)',
+          description:
+            'Obligatorio: IDs de servicios (treatmentId de listar_tratamientos o de reservas_proximas) separados por coma, máximo 5. Nunca el reservationId de una cita',
         },
+        reservationId: UUID(
+          'Solo al reagendar: cita devuelta por reservas_proximas; el sistema toma el servicio de esa cita',
+        ),
         from: DATE('Primer día'),
         to: DATE('Último día'),
         purpose: { enum: ['CREATE', 'RESCHEDULE'] },
@@ -345,10 +352,12 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'crear_reserva_whatsapp',
     description:
-      'Crea la reserva cuando la clienta confirmó servicio(s), fecha y hora exactos. Llámala una sola vez y comunica el estado y el resumen que devuelva (el precio ya incluye la promoción vigente).',
+      'Crea la reserva cuando la clienta confirmó servicio(s), fecha y hora exactos. Llámala una sola vez. El sistema le entrega a la clienta la confirmación (servicio, día, hora y estado): no la repitas. El precio ya incluye la promoción vigente.',
     httpMethod: 'POST',
     path: '/conduit/booking/reservations',
     injectPhoneParamName: 'client.phone',
+    effectMode: 'ACTIVE',
+    confirmationPath: 'customerConfirmation',
     parametersSchema: {
       type: 'object',
       required: ['client', 'scheduledStart'],
@@ -409,7 +418,7 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'reservas_proximas',
     description:
-      'Citas futuras de la clienta del chat, agrupadas por día; si una cita es para otra persona trae para con su nombre. Úsala antes de consultar, cancelar o reagendar.',
+      'Citas futuras de la clienta del chat, agrupadas por día; cada cita trae reservationId (para cancelar o reagendar) y treatmentId (el servicio). Si una cita es para otra persona trae para con su nombre. Úsala antes de consultar, cancelar o reagendar.',
     httpMethod: 'GET',
     path: '/conduit/booking/reservations/upcoming',
     injectPhoneParamName: 'phone',
@@ -422,10 +431,12 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'reagendar_reserva_whatsapp',
     description:
-      'Mueve una cita a un horario devuelto por disponibilidad_combo con purpose=RESCHEDULE, tras confirmación explícita.',
+      'Mueve una cita a un horario devuelto por disponibilidad_combo con purpose=RESCHEDULE, tras confirmación explícita. El sistema le confirma el cambio a la clienta: no lo repitas.',
     httpMethod: 'POST',
     path: '/conduit/booking/reservations/reschedule',
     injectPhoneParamName: 'phone',
+    effectMode: 'ACTIVE',
+    confirmationPath: 'customerConfirmation',
     parametersSchema: {
       type: 'object',
       required: ['phone', 'reservationId', 'newScheduledStart'],

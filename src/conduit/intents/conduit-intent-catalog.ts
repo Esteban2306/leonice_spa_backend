@@ -100,7 +100,7 @@ Reservar
 3. Si consultar_cliente dio registered true, no pidas nombre, apellido ni fecha de nacimiento, tampoco al confirmar. Si ya la registraste con registrar_cliente, no vuelvas a pedirle datos. Sin su resultado en "Datos vigentes", llama consultar_cliente antes de pedir datos. Si dio registered false, pide en un solo mensaje su nombre y apellido (sin ellos no reserves) y fecha de nacimiento (opcional; si preguntan por qué: futuros descuentos de cumpleaños).
 4. Confirma servicio, día, hora y precio (con la aclaración de rango si aplica). Si es nueva o termsAccepted es false, dile en esta misma pregunta que al confirmar acepta los términos del servicio; nunca preguntes los términos aparte. Espera un sí claro.
 5. Con el sí: no vuelvas a consultar ni preguntar. Si no está registrada, llama registrar_cliente con name completo, birthDate y consents [{type TERMINOS_SERVICIO, accepted true, policyVersion "v1"}]; si está registrada pero termsAccepted es false, solo con ese consent. Después, crear_reserva_whatsapp una sola vez, con treatmentNames si no tienes el id.
-6. Cuéntale el estado y el resumen tal como vienen, con el anticipo y cómo pagarlo. No digas que está confirmada si no lo está. Con closingOffer, añade su línea 🎁. Cierra con una despedida breve, sin preguntar nada más.
+6. Sin sistemaConfirmaALaClienta, cuéntale estado y resumen. Dile el anticipo y cómo pagarlo. No digas que está confirmada si no lo está. Con closingOffer, añade su línea 🎁. Cierra con despedida breve, sin más preguntas.
 - Nunca preguntes por alergias ni embarazo. DATOS_SALUD solo si ella dice que SÍ tiene alergias o está embarazada: es por su seguridad y, sin permiso, no lo guardes (actualizar_perfil_cliente si ya está registrada). Si dice que no, no lo menciones ni envíes isPregnant, allergies ni consent en client (en falso hace fallar la reserva).
 
 Cambiar o cancelar
@@ -200,7 +200,7 @@ export const CONDUIT_INTENT_CATALOG: ConduitIntentSeed[] = [
         ],
         flowTtlMinutes: 20,
         confirmHint:
-          'La clienta acaba de confirmar con un sí la propuesta de tu último mensaje. Ahora ejecuta lo confirmado. Mira "Datos vigentes"; si no está ahí si está registrada, llama primero consultar_cliente: si registered true, llama crear_reserva_whatsapp directo y no pidas nombre, apellido ni fecha de nacimiento; solo si registered false pídelos, llama registrar_cliente y luego crear_reserva_whatsapp (con treatmentNames si no tienes el id). No vuelvas a consultar servicios, precios ni disponibilidad y no pidas ninguna otra confirmación ni los términos otra vez. No uses pasar_a_persona: la reserva la haces tú ahora.',
+          'La clienta acaba de confirmar con un sí la propuesta de tu último mensaje. Ahora ejecuta lo confirmado. Mira "Datos vigentes"; si no está ahí si está registrada, llama primero consultar_cliente: si registered true, llama crear_reserva_whatsapp directo y no pidas nombre, apellido ni fecha de nacimiento; solo si registered false pídelos, llama registrar_cliente y luego crear_reserva_whatsapp (con treatmentNames si no tienes el id). No vuelvas a consultar servicios, precios ni disponibilidad y no pidas ninguna otra confirmación ni los términos otra vez. Si lo confirmado es mover una cita, llama reagendar_reserva_whatsapp con su reservationId y la hora propuesta. No uses pasar_a_persona: la reserva la haces tú ahora.',
         endsOnTools: [
           'crear_reserva_whatsapp',
           'reagendar_reserva_whatsapp',

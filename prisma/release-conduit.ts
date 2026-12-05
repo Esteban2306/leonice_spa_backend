@@ -226,6 +226,22 @@ export const CANCEL_MEANS_PAY_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const EFFECT_CONFIRMATION_RELEASE: ReleaseManifest = {
+  id: '2026-12-04-confirmacion-de-efectos',
+  intents: ['booking'],
+  tools: [
+    'crear_reserva_whatsapp',
+    'reagendar_reserva_whatsapp',
+    'disponibilidad_combo',
+    'reservas_proximas',
+  ],
+  templates: [],
+  prompt: true,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const RELEASES: readonly ReleaseManifest[] = [
   SOFIA_RELEASE,
   GUIDANCE_RELEASE,
@@ -241,6 +257,7 @@ export const RELEASES: readonly ReleaseManifest[] = [
   OPTIONAL_BIRTH_DATE_RELEASE,
   NO_DEPOSIT_DEADLINE_RELEASE,
   CANCEL_MEANS_PAY_RELEASE,
+  EFFECT_CONFIRMATION_RELEASE,
 ];
 
 export const RELEASE = RELEASES[RELEASES.length - 1];
@@ -369,6 +386,8 @@ export function toolDefinition(
     injectPhoneParamName: tool.injectPhoneParamName ?? null,
     pausesBotMinutes: tool.pausesBotMinutes ?? null,
     pinResultInMemory: tool.pinResultInMemory ?? false,
+    effectMode: tool.effectMode ?? 'OFF',
+    confirmationPath: tool.confirmationPath ?? null,
   };
 }
 
@@ -401,6 +420,8 @@ const remoteTool = (tool: Record<string, unknown>) => ({
   ...tool,
   requiresImageAttachment: tool.requiresImageAttachment ?? false,
   pinResultInMemory: tool.pinResultInMemory ?? false,
+  effectMode: tool.effectMode ?? 'OFF',
+  confirmationPath: tool.confirmationPath ?? null,
 });
 
 const listOf = <T>(value: T[] | { data: T[] } | null): T[] =>

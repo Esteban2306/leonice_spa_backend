@@ -61,6 +61,11 @@ export async function seedConduitTools(
     }),
     ...(tool.pausesBotMinutes && { pausesBotMinutes: tool.pausesBotMinutes }),
     ...(tool.pinResultInMemory && { pinResultInMemory: true }),
+    ...(tool.effectMode &&
+      tool.confirmationPath && {
+        effectMode: tool.effectMode,
+        confirmationPath: tool.confirmationPath,
+      }),
   });
 
   for (const tool of CONDUIT_TOOL_CATALOG) {
