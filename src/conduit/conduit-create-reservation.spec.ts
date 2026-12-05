@@ -13,13 +13,16 @@ const CATALOG = [
 function build(
   active: Array<{ id: string; treatmentId: string; price: number }> = [],
   closingOffer: unknown = null,
+  ensureTermsConsent = jest.fn((_clientId: string, _consent: unknown) =>
+    Promise.resolve(),
+  ),
 ) {
   const afterBooking = jest.fn((_ids: string[]) =>
     Promise.resolve(closingOffer),
   );
   const execute = jest.fn((_dto?: unknown, _opts?: unknown) =>
     Promise.resolve({
-      reservations: [{ id: 'res-1', treatmentId: ID_A }],
+      reservations: [{ id: 'res-1', treatmentId: ID_A, clientId: 'client-1' }],
       summary: '',
       creditAppliedReservationIds: [],
     }),
@@ -42,8 +45,9 @@ function build(
       markRange: jest.fn(),
       assertConsulted: jest.fn(),
     } as never,
+    { ensureTermsConsent } as never,
   );
-  return { controller, execute, quotes, afterBooking };
+  return { controller, execute, quotes, afterBooking, ensureTermsConsent };
 }
 
 const base = {
@@ -165,6 +169,7 @@ describe('POST conduit/booking/reservations · servicios por nombre', () => {
           markRange: jest.fn(),
           assertConsulted: jest.fn(),
         } as never,
+        { ensureTermsConsent: jest.fn(() => Promise.resolve()) } as never,
       );
       return { controller, getAvailabilityCalendar };
     }
@@ -238,5 +243,39 @@ describe('POST conduit/booking/reservations · promoción para el cierre', () =>
     const { controller } = build();
     const out = await controller.create({ ...base, treatments: [ID_A] }, req);
     expect(out).not.toHaveProperty('closingOffer');
+  });
+});
+
+describe('POST conduit/booking/reservations · términos del servicio', () => {
+  it('al crear la reserva queda registrada la aceptación de términos (v1) de quien reserva', async () => {
+    const { controller, ensureTermsConsent } = build();
+    await controller.create({ ...base, treatments: [ID_A] }, req);
+    expect(ensureTermsConsent).toHaveBeenCalledTimes(1);
+    expect(ensureTermsConsent).toHaveBeenCalledWith('client-1', {
+      accepted: true,
+      policyVersion: 'v1',
+    });
+  });
+
+  it('si la reserva falla no se registra ninguna aceptación', async () => {
+    const { controller, execute, ensureTermsConsent } = build();
+    execute.mockRejectedValueOnce(new Error('sin cupo'));
+    await expect(
+      controller.create({ ...base, treatments: [ID_A] }, req),
+    ).rejects.toThrow();
+    expect(ensureTermsConsent).not.toHaveBeenCalled();
+  });
+
+  it('si no se puede guardar la aceptación, la reserva creada se devuelve igual', async () => {
+    const failing = jest.fn((_id: string, _c: unknown) =>
+      Promise.reject(new Error('base caída')),
+    );
+    const { controller } = build([], null, failing);
+    const result = await controller.create(
+      { ...base, treatments: [ID_A] },
+      req,
+    );
+    expect(result.reservations).toHaveLength(1);
+    expect(failing).toHaveBeenCalledTimes(1);
   });
 });

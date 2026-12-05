@@ -119,4 +119,17 @@ describe('confirmación de efectos: coherencia del prompt con el sistema', () =>
       expect(hint).toContain('No uses pasar_a_persona');
     }
   });
+
+  it('los términos los guarda el sistema al reservar: el bot no llama registrar_cliente solo por eso', () => {
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
+      'Los términos los guarda el sistema al reservar.',
+    );
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).not.toContain(
+      'termsAccepted es false, solo con ese consent',
+    );
+    const booking = CONDUIT_INTENT_CATALOG.find((i) => i.key === 'booking')!;
+    expect(JSON.stringify(booking)).toContain(
+      'ya registrada, no lo llames por términos',
+    );
+  });
 });

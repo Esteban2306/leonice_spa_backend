@@ -43,6 +43,7 @@ function build(over: { calendar?: jest.Mock; treatments?: unknown[] } = {}) {
     {} as never,
     { activeFor: jest.fn(() => Promise.resolve([])) } as never,
     { markDay: jest.fn(), markRange, assertConsulted: jest.fn() } as never,
+    { ensureTermsConsent: jest.fn(() => Promise.resolve()) } as never,
   );
   return {
     controller,

@@ -1,3 +1,7 @@
+import {
+  ConsentService,
+  TERMS_POLICY_VERSION,
+} from 'src/clients/consent/consent.service';
 import { AvailabilityConsultedService } from './availability-consulted.service';
 import {
   BadRequestException,
@@ -10,6 +14,7 @@ import {
   Post,
   Query,
   Req,
+  Logger,
 } from '@nestjs/common';
 import { ReservationChannel } from '@prisma/client';
 import { AppException } from '../common/errors/app.exception';
@@ -61,6 +66,8 @@ export const EXPIRED_PROMOTION =
 @Controller({ path: 'conduit/booking', version: '1' })
 @ConduitTool()
 export class ConduitBookingToolsController {
+  private readonly logger = new Logger(ConduitBookingToolsController.name);
+
   constructor(
     private readonly treatmentsService: TreatmentsService,
     private readonly reservationsService: ReservationsService,
@@ -71,6 +78,7 @@ export class ConduitBookingToolsController {
     private readonly cancellationLinks: CancellationLinkService,
     private readonly teamQuotes: TeamQuoteService,
     private readonly consulted: AvailabilityConsultedService,
+    private readonly consentService: ConsentService,
   ) {}
 
   @ConduitToolOptionsMeta({ publicData: true })
@@ -292,6 +300,7 @@ export class ConduitBookingToolsController {
           ),
         },
       );
+      await this.recordTermsAcceptance(result.reservations[0]?.clientId);
       await this.teamQuotes.markUsed(
         quotes.flatMap((q) => {
           const reservation = result.reservations.find(
@@ -305,6 +314,28 @@ export class ConduitBookingToolsController {
       return result;
     } catch (error) {
       throw await this.withAlternatives(error, treatments, dto.scheduledStart);
+    }
+  }
+
+  /**
+   * Confirmar la reserva por el chat es la aceptación de los términos del
+   * servicio (el bot los menciona en la pregunta de confirmación mientras no
+   * estén aceptados): queda guardada una sola vez y no se vuelve a pedir. Un
+   * fallo aquí no debe tumbar una reserva ya creada.
+   */
+  private async recordTermsAcceptance(
+    clientId: string | undefined,
+  ): Promise<void> {
+    if (!clientId) return;
+    try {
+      await this.consentService.ensureTermsConsent(clientId, {
+        accepted: true,
+        policyVersion: TERMS_POLICY_VERSION,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo registrar la aceptación de términos de la reserva: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
