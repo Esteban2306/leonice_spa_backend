@@ -14,7 +14,7 @@ import {
 } from '../../reservations/dto/get-availability-calendar.dto';
 
 const TREATMENT_IDS_HINT =
-  'treatmentIds es obligatorio al agendar: de 1 a 5 ids de servicio (treatmentId de listar_tratamientos) separados por coma. Al reagendar pasa reservationId en su lugar.';
+  'treatmentIds es obligatorio: de 1 a 5 ids de servicio (treatmentId de listar_tratamientos o de reservas_proximas) separados por coma. Nunca el reservationId de una cita.';
 
 /**
  * Disponibilidad para el bot. Igual que la consulta pública, pero al reagendar

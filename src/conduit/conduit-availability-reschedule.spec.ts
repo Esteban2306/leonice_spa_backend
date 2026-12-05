@@ -317,7 +317,7 @@ describe('reservas_proximas incluye el servicio de cada cita', () => {
 });
 
 describe('disponibilidad_combo sin servicios al agendar', () => {
-  it('el error dice qué falta y cuál es el camino de cada caso', async () => {
+  it('el error dice qué falta', async () => {
     const dto = plainToInstance(ConduitAvailabilityCalendarDto, {
       from: '2026-12-04',
       to: '2026-12-11',
@@ -327,24 +327,25 @@ describe('disponibilidad_combo sin servicios al agendar', () => {
     const messages = errors.flatMap((e) => Object.values(e.constraints ?? {}));
     expect(messages.length).toBeGreaterThan(0);
     for (const message of messages) {
-      expect(message).toContain('treatmentIds es obligatorio al agendar');
-      expect(message).toContain('reservationId');
+      expect(message).toContain('treatmentIds es obligatorio');
+      expect(message).toContain('Nunca el reservationId');
     }
   });
 
-  it('la herramienta pide treatmentIds al agendar y deja reservationId solo para reagendar', () => {
+  it('la herramienta exige treatmentIds siempre y reservationId es un apoyo solo al reagendar', () => {
     const tool = CONDUIT_TOOL_CATALOG.find(
       (t) => t.name === 'disponibilidad_combo',
     )!;
-    expect(tool.description).toContain(
-      'Para agendar pasa siempre treatmentIds',
-    );
-    expect(tool.description).toContain('Solo al reagendar');
+    expect(tool.description).toContain('Pasa siempre treatmentIds');
+    expect(tool.description).toContain('Al reagendar usa además');
+    expect(
+      (tool.parametersSchema as { required: string[] }).required,
+    ).toContain('treatmentIds');
     const props = (
       tool.parametersSchema as {
         properties: Record<string, { description?: string }>;
       }
     ).properties;
-    expect(props.treatmentIds.description).toContain('Obligatorio al agendar');
+    expect(props.treatmentIds.description).toContain('Obligatorio');
   });
 });

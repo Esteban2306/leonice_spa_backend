@@ -284,20 +284,20 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'disponibilidad_combo',
     description:
-      'Horarios libres, uno por hora, para uno o varios servicios (en un combo todos empiezan a la misma hora) en un rango de días. Para agendar pasa siempre treatmentIds (los ids de listar_tratamientos). Solo al reagendar usa purpose=RESCHEDULE y reservationId (la cita de reservas_proximas) en lugar de treatmentIds.',
+      'Horarios libres, uno por hora, para uno o varios servicios (en un combo todos empiezan a la misma hora) en un rango de días. Pasa siempre treatmentIds (ids de listar_tratamientos; al reagendar, el treatmentId de la cita en reservas_proximas). Al reagendar usa además purpose=RESCHEDULE y el reservationId de esa cita.',
     httpMethod: 'GET',
     path: '/conduit/booking/availability/calendar',
     parametersSchema: {
       type: 'object',
-      required: ['from', 'to'],
+      required: ['treatmentIds', 'from', 'to'],
       properties: {
         treatmentIds: {
           type: 'string',
           description:
-            'Obligatorio al agendar: IDs de servicios (treatmentId de listar_tratamientos) separados por coma, máximo 5. Nunca el reservationId de una cita. Solo se omite si pasas reservationId',
+            'Obligatorio: IDs de servicios (treatmentId de listar_tratamientos o de reservas_proximas) separados por coma, máximo 5. Nunca el reservationId de una cita',
         },
         reservationId: UUID(
-          'Solo al reagendar: cita devuelta por reservas_proximas. Reemplaza a treatmentIds',
+          'Solo al reagendar: cita devuelta por reservas_proximas; el sistema toma el servicio de esa cita',
         ),
         from: DATE('Primer día'),
         to: DATE('Último día'),
