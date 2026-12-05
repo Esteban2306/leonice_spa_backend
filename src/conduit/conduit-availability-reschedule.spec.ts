@@ -4,6 +4,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { ConduitBookingToolsController } from './conduit-booking-tools.controller';
 import { ConduitAvailabilityCalendarDto } from './dto/conduit-availability-calendar.dto';
+import { CONDUIT_TOOL_CATALOG } from './tools/conduit-tool-catalog';
 import { CancelReservationOrchestrator } from '../reservations/orchestrators/cancel-reservation.orchestrator';
 
 const RESERVATION = '84eb137a-f949-4593-9680-9aea48df5985';
@@ -312,5 +313,38 @@ describe('reservas_proximas incluye el servicio de cada cita', () => {
       treatmentId: TREATMENT,
       treatment: 'Terapia de reparación',
     });
+  });
+});
+
+describe('disponibilidad_combo sin servicios al agendar', () => {
+  it('el error dice qué falta y cuál es el camino de cada caso', async () => {
+    const dto = plainToInstance(ConduitAvailabilityCalendarDto, {
+      from: '2026-12-04',
+      to: '2026-12-11',
+      purpose: 'CREATE',
+    });
+    const errors = await validate(dto);
+    const messages = errors.flatMap((e) => Object.values(e.constraints ?? {}));
+    expect(messages.length).toBeGreaterThan(0);
+    for (const message of messages) {
+      expect(message).toContain('treatmentIds es obligatorio al agendar');
+      expect(message).toContain('reservationId');
+    }
+  });
+
+  it('la herramienta pide treatmentIds al agendar y deja reservationId solo para reagendar', () => {
+    const tool = CONDUIT_TOOL_CATALOG.find(
+      (t) => t.name === 'disponibilidad_combo',
+    )!;
+    expect(tool.description).toContain(
+      'Para agendar pasa siempre treatmentIds',
+    );
+    expect(tool.description).toContain('Solo al reagendar');
+    const props = (
+      tool.parametersSchema as {
+        properties: Record<string, { description?: string }>;
+      }
+    ).properties;
+    expect(props.treatmentIds.description).toContain('Obligatorio al agendar');
   });
 });

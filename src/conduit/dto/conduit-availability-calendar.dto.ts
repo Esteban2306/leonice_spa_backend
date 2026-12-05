@@ -13,6 +13,9 @@ import {
   type AvailabilityPurpose,
 } from '../../reservations/dto/get-availability-calendar.dto';
 
+const TREATMENT_IDS_HINT =
+  'treatmentIds es obligatorio al agendar: de 1 a 5 ids de servicio (treatmentId de listar_tratamientos) separados por coma. Al reagendar pasa reservationId en su lugar.';
+
 /**
  * Disponibilidad para el bot. Igual que la consulta pública, pero al reagendar
  * se puede indicar la cita (`reservationId`) en lugar de los servicios: el
@@ -24,9 +27,9 @@ export class ConduitAvailabilityCalendarDto {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.split(',').filter(Boolean) : value,
   )
-  @ArrayMinSize(1)
-  @ArrayMaxSize(5)
-  @IsUUID('4', { each: true })
+  @ArrayMinSize(1, { message: TREATMENT_IDS_HINT })
+  @ArrayMaxSize(5, { message: TREATMENT_IDS_HINT })
+  @IsUUID('4', { each: true, message: TREATMENT_IDS_HINT })
   treatmentIds?: string[];
 
   /** Cita de la clienta que se va a mover; reemplaza a `treatmentIds`. */
