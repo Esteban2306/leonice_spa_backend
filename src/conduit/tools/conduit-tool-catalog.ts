@@ -398,7 +398,8 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
           type: 'array',
           minItems: 1,
           items: { type: 'string', format: 'uuid' },
-          description: 'IDs de los servicios confirmados (si los tienes)',
+          description:
+            'IDs de los servicios confirmados (si los tienes). El campo se llama treatments, no treatmentIds',
         },
         treatmentNames: {
           type: 'array',
