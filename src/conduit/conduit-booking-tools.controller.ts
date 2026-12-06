@@ -1,3 +1,4 @@
+import { withLocalTimes } from './tools/bot-reservation-view';
 import {
   ConsentService,
   TERMS_POLICY_VERSION,
@@ -341,11 +342,13 @@ export class ConduitBookingToolsController {
 
   @ConduitToolOptionsMeta({ requiresVerifiedContact: true })
   @Get('reservations/upcoming')
-  findUpcoming(
+  async findUpcoming(
     @Query() _query: ConduitUpcomingReservationsQueryDto,
     @VerifiedPhone() phone: string,
   ) {
-    return this.cancelReservation.listUpcomingByPhone(phone);
+    return withLocalTimes(
+      await this.cancelReservation.listUpcomingByPhone(phone),
+    );
   }
 
   @ConduitToolOptionsMeta({ requiresVerifiedContact: true })
