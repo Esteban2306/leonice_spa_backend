@@ -8,6 +8,7 @@ import {
   BUSINESS_INFO_MAPPING_RULES,
   buildBotBusinessInfo,
   businessInfoEventPayload,
+  whatsappLink,
 } from './business-info';
 import { EVENT_TYPES } from '../common/events/constants/event.types';
 import { ConduitOutboxListener } from '../conduit/listeners/conduit-outbox.listener';
@@ -21,6 +22,8 @@ const SETTINGS = {
   address: 'Calle 1 # 2-3',
   additionalInfo: null,
   assessmentOffer: null,
+  nailsContactPhone: null,
+  lashBrowContactPhone: null,
 };
 
 const WINDOWS = [
@@ -187,5 +190,63 @@ describe('ConduitOutboxListener.handleBusinessInfoChanged', () => {
       ]),
     );
     expect(payload.active_events.length).toBeLessThanOrEqual(500);
+  });
+});
+
+describe('redirección a la agenda de otro número', () => {
+  const base = {
+    depositAmount: null,
+    depositInstructions: null,
+    depositPolicy: null,
+    cancellationPolicy: null,
+    address: null,
+    additionalInfo: null,
+    assessmentOffer: null,
+    nailsContactPhone: null,
+    lashBrowContactPhone: null,
+  };
+
+  it('arma un enlace wa.me con el mensaje ya escrito y el indicativo de Colombia', () => {
+    expect(whatsappLink('300 123 4567', 'Hola, uñas')).toBe(
+      'https://wa.me/573001234567?text=Hola%2C%20u%C3%B1as',
+    );
+    expect(whatsappLink('+57 300 123 4567', 'x')).toBe(
+      'https://wa.me/573001234567?text=x',
+    );
+    expect(whatsappLink('+1 415 555 0100', 'x')).toBe(
+      'https://wa.me/14155550100?text=x',
+    );
+  });
+
+  it('rechaza números que producirían un enlace roto', () => {
+    expect(whatsappLink('601 234 5678', 'x')).toBeNull(); // fijo sin +
+    expect(whatsappLink('03001234567', 'x')).toBeNull(); // 0 inicial
+    expect(whatsappLink('573001234567', 'x')).toContain('wa.me/573001234567');
+    expect(whatsappLink('+3001234567', 'x')).toContain('wa.me/3001234567');
+  });
+
+  it('un número vacío o inválido no redirige', () => {
+    expect(whatsappLink(null, 'x')).toBeNull();
+    expect(whatsappLink('', 'x')).toBeNull();
+    expect(whatsappLink('12', 'x')).toBeNull();
+    expect(whatsappLink('1'.repeat(16), 'x')).toBeNull();
+  });
+
+  it('cada categoría usa su número y el evento los entrega como variables (vacías si no hay)', () => {
+    const info = buildBotBusinessInfo(
+      { ...base, nailsContactPhone: '3001234567', lashBrowContactPhone: null },
+      [],
+    );
+    expect(info.nailsAgendaLink).toContain('wa.me/573001234567');
+    expect(info.lashBrowAgendaLink).toBeNull();
+    const payload = businessInfoEventPayload(info);
+    expect(payload.nails_agenda).toContain('wa.me/573001234567');
+    expect(payload.lash_brow_agenda).toBe('');
+  });
+
+  it('sin números configurados el bot atiende como siempre', () => {
+    const payload = businessInfoEventPayload(buildBotBusinessInfo(base, []));
+    expect(payload.nails_agenda).toBe('');
+    expect(payload.lash_brow_agenda).toBe('');
   });
 });

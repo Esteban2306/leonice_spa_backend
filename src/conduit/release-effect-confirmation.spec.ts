@@ -1,6 +1,6 @@
 import {
   EFFECT_CONFIRMATION_RELEASE,
-  RELEASE,
+  RELEASES,
   intentDefinition,
   loadBaseline,
   sameFields,
@@ -13,8 +13,8 @@ import { CONDUIT_BOT_PROMPT_TEMPLATE } from './prompt/conduit-bot-prompt';
 describe('entrega «confirmación de efectos»', () => {
   const baseline = loadBaseline(EFFECT_CONFIRMATION_RELEASE.id);
 
-  it('es la entrega por defecto', () => {
-    expect(RELEASE.id).toBe(EFFECT_CONFIRMATION_RELEASE.id);
+  it('está registrada entre las entregas disponibles', () => {
+    expect(RELEASES.map((r) => r.id)).toContain(EFFECT_CONFIRMATION_RELEASE.id);
   });
 
   it('la foto anterior trae solo lo que cambia y de verdad cambió', () => {

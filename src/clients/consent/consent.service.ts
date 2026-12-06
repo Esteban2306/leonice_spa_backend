@@ -7,6 +7,9 @@ export interface ConsentInput {
   policyVersion: string;
 }
 
+/** Versión vigente de los términos del servicio. */
+export const TERMS_POLICY_VERSION = 'v1';
+
 @Injectable()
 export class ConsentService {
   constructor(private readonly repository: ConsentRecordRepository) {}

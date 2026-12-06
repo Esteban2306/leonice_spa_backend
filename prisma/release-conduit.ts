@@ -242,6 +242,17 @@ export const EFFECT_CONFIRMATION_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const EXTERNAL_AGENDA_RELEASE: ReleaseManifest = {
+  id: '2026-12-06-agenda-externa',
+  intents: ['treatment_question', 'booking'],
+  tools: [],
+  templates: [],
+  prompt: true,
+  mapping: true,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const RELEASES: readonly ReleaseManifest[] = [
   SOFIA_RELEASE,
   GUIDANCE_RELEASE,
@@ -258,6 +269,7 @@ export const RELEASES: readonly ReleaseManifest[] = [
   NO_DEPOSIT_DEADLINE_RELEASE,
   CANCEL_MEANS_PAY_RELEASE,
   EFFECT_CONFIRMATION_RELEASE,
+  EXTERNAL_AGENDA_RELEASE,
 ];
 
 export const RELEASE = RELEASES[RELEASES.length - 1];

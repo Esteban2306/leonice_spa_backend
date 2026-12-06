@@ -8,6 +8,11 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
+
+/** Un campo de texto vacío o solo con espacios significa «borrar». */
+const emptyToNull = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() === '' ? null : value;
 
 /** Campos opcionales: solo se actualiza lo que se envía; `null` borra. */
 export class UpdateBusinessSettingsDto {
@@ -66,6 +71,27 @@ export class UpdateBusinessSettingsDto {
     message: 'El WhatsApp de Leo solo admite dígitos, espacios y un + inicial',
   })
   ownerContactPhone?: string | null;
+
+  /** WhatsApp de la agenda de uñas; vacío = el bot las atiende. */
+  @Transform(emptyToNull)
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  @Matches(/^\+?[0-9][0-9 ]{6,28}$/, {
+    message: 'El WhatsApp de uñas solo admite dígitos, espacios y un + inicial',
+  })
+  nailsContactPhone?: string | null;
+
+  /** WhatsApp de la agenda de cejas y pestañas; vacío = el bot las atiende. */
+  @Transform(emptyToNull)
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  @Matches(/^\+?[0-9][0-9 ]{6,28}$/, {
+    message:
+      'El WhatsApp de cejas y pestañas solo admite dígitos, espacios y un + inicial',
+  })
+  lashBrowContactPhone?: string | null;
 
   @IsOptional()
   @IsBoolean()

@@ -33,6 +33,7 @@ function build(quotes: Array<{ treatmentId: string }> = []) {
       markRange: jest.fn(),
       assertConsulted: jest.fn(),
     } as never,
+    { ensureTermsConsent: jest.fn(() => Promise.resolve()) } as never,
   );
   return controller;
 }

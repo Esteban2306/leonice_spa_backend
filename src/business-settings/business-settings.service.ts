@@ -41,6 +41,8 @@ export class BusinessSettingsService {
         additionalInfo: null,
         assessmentOffer: null,
         ownerContactPhone: null,
+        nailsContactPhone: null,
+        lashBrowContactPhone: null,
         depositReminderEnabled: true,
         leadFollowUpEnabled: false,
         updatedByUserId: null,

@@ -21,6 +21,8 @@ export interface BusinessSettingsRow {
   address: string | null;
   additionalInfo: string | null;
   assessmentOffer: string | null;
+  nailsContactPhone: string | null;
+  lashBrowContactPhone: string | null;
 }
 
 export interface ActiveEventRow {
@@ -54,6 +56,37 @@ export function minutesToClock(minutes: number): string {
   return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
 }
 
+/**
+ * Enlace de un toque al chat de otra agenda, con el mensaje ya escrito.
+ * Con "+" el número se respeta tal cual (internacional). Sin "+" solo se
+ * acepta un celular colombiano: 10 dígitos que empiezan por 3 (se antepone
+ * 57) o 12 dígitos que empiezan por 57. Cualquier otra cosa (un fijo, un
+ * número incompleto) devuelve null: mejor no redirigir que mandar a un
+ * enlace roto.
+ */
+export function whatsappLink(
+  phone: string | null | undefined,
+  message: string,
+): string | null {
+  const raw = (phone ?? '').trim();
+  const digits = raw.replace(/\D/g, '');
+  let international: string | null = null;
+  if (raw.startsWith('+')) {
+    international = digits.length >= 8 && digits.length <= 15 ? digits : null;
+  } else if (digits.length === 10 && digits.startsWith('3')) {
+    international = `57${digits}`;
+  } else if (digits.length === 12 && digits.startsWith('57')) {
+    international = digits;
+  }
+  return international
+    ? `https://wa.me/${international}?text=${encodeURIComponent(message)}`
+    : null;
+}
+
+export const NAILS_REDIRECT_MESSAGE = 'Hola, quiero información y agendar uñas';
+export const LASH_BROW_REDIRECT_MESSAGE =
+  'Hola, quiero información y agendar cejas o pestañas';
+
 export function buildBotBusinessInfo(
   settings: BusinessSettingsRow,
   windows: readonly OperatingWindowRow[],
@@ -81,6 +114,14 @@ export function buildBotBusinessInfo(
     address: settings.address,
     additionalInfo: settings.additionalInfo,
     assessmentOffer: settings.assessmentOffer?.trim() || null,
+    nailsAgendaLink: whatsappLink(
+      settings.nailsContactPhone,
+      NAILS_REDIRECT_MESSAGE,
+    ),
+    lashBrowAgendaLink: whatsappLink(
+      settings.lashBrowContactPhone,
+      LASH_BROW_REDIRECT_MESSAGE,
+    ),
     timeZone: 'America/Bogota',
     weeklySchedule,
     specialHours: describeSpecialHours(specialHours),
@@ -109,6 +150,8 @@ export function businessInfoEventPayload(info: BotBusinessInfo) {
     address: info.address ?? '',
     additional_info: info.additionalInfo ?? '',
     assessment_offer: info.assessmentOffer ?? '',
+    nails_agenda: info.nailsAgendaLink ?? '',
+    lash_brow_agenda: info.lashBrowAgendaLink ?? '',
     schedule: info.weeklySchedule.map((d) => `${d.day} ${d.hours}`).join('; '),
     special_hours: info.specialHours,
     active_events: info.activeEvents
@@ -129,6 +172,8 @@ export const BUSINESS_INFO_MAPPING_RULES: Record<string, string> = {
   address: 'negocio.direccion',
   additional_info: 'negocio.informacion_adicional',
   assessment_offer: 'negocio.valoracion',
+  nails_agenda: 'negocio.agendaunas',
+  lash_brow_agenda: 'negocio.agendacejas',
   schedule: 'negocio.horario',
   special_hours: 'negocio.horarios_especiales',
   active_events: 'negocio.eventos_vigentes',

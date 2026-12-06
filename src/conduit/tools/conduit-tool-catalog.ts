@@ -398,7 +398,8 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
           type: 'array',
           minItems: 1,
           items: { type: 'string', format: 'uuid' },
-          description: 'IDs de los servicios confirmados (si los tienes)',
+          description:
+            'IDs de los servicios confirmados (si los tienes). El campo se llama treatments, no treatmentIds',
         },
         treatmentNames: {
           type: 'array',
@@ -418,7 +419,7 @@ export const CONDUIT_TOOL_CATALOG: readonly ConduitToolDefinition[] = [
   {
     name: 'reservas_proximas',
     description:
-      'Citas futuras de la clienta del chat, agrupadas por día; cada cita trae reservationId (para cancelar o reagendar) y treatmentId (el servicio). Si una cita es para otra persona trae para con su nombre. Úsala antes de consultar, cancelar o reagendar.',
+      'Citas futuras de la clienta del chat, agrupadas por día; cada cita trae reservationId (para cancelar o reagendar), treatmentId (el servicio) y la hora ya en hora local: usa fecha y hora tal cual, sin convertir nada. Si una cita es para otra persona trae para con su nombre. Úsala antes de consultar, cancelar o reagendar.',
     httpMethod: 'GET',
     path: '/conduit/booking/reservations/upcoming',
     injectPhoneParamName: 'phone',

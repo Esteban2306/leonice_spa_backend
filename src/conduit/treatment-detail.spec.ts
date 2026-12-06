@@ -48,6 +48,7 @@ function build(treatments: unknown[]) {
       markRange: jest.fn(),
       assertConsulted: jest.fn(),
     } as never,
+    { ensureTermsConsent: jest.fn(() => Promise.resolve()) } as never,
   );
 }
 

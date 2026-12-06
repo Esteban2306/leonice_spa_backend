@@ -130,7 +130,9 @@ describe('showcase mapper', () => {
     );
 
     expect(card.imageUrl).toBe('https://photo.jpg');
-    expect(toTreatmentCard(category([]), treatment('b'), []).imageUrl).toBeNull();
+    expect(
+      toTreatmentCard(category([]), treatment('b'), []).imageUrl,
+    ).toBeNull();
   });
 
   it('resume la categoría con el menor precio efectivo y el primer póster', () => {
