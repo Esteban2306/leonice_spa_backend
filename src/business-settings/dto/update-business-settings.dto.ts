@@ -67,6 +67,25 @@ export class UpdateBusinessSettingsDto {
   })
   ownerContactPhone?: string | null;
 
+  /** WhatsApp de la agenda de uñas; vacío = el bot las atiende. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  @Matches(/^\+?[0-9][0-9 ]{6,28}$/, {
+    message: 'El WhatsApp de uñas solo admite dígitos, espacios y un + inicial',
+  })
+  nailsContactPhone?: string | null;
+
+  /** WhatsApp de la agenda de cejas y pestañas; vacío = el bot las atiende. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  @Matches(/^\+?[0-9][0-9 ]{6,28}$/, {
+    message:
+      'El WhatsApp de cejas y pestañas solo admite dígitos, espacios y un + inicial',
+  })
+  lashBrowContactPhone?: string | null;
+
   @IsOptional()
   @IsBoolean()
   depositReminderEnabled?: boolean;

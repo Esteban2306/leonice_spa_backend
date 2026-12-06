@@ -666,6 +666,10 @@ model BusinessSettings {
   /// Lo que el bot dice de la valoración capilar (por ejemplo si tiene costo). Vacío = el bot no la menciona.
   assessmentOffer            String?  @map("assessment_offer") @db.Text
   ownerContactPhone          String?  @map("owner_contact_phone")
+  /// WhatsApp donde se agendan las uñas (otra agenda). Vacío = el bot las atiende como siempre.
+  nailsContactPhone          String?  @map("nails_contact_phone")
+  /// WhatsApp donde se agendan cejas y pestañas (otra agenda). Vacío = el bot las atiende como siempre.
+  lashBrowContactPhone       String?  @map("lash_brow_contact_phone")
   /// Recordarle a la clienta el anticipo antes de que venza el plazo.
   depositReminderEnabled     Boolean  @default(true) @map("deposit_reminder_enabled")
   /// Escribirle una vez a quien dejó sus datos y no agendó.
