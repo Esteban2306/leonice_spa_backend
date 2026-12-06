@@ -68,6 +68,8 @@ describe('horarios especiales que ve el asistente', () => {
       address: null,
       additionalInfo: null,
       assessmentOffer: null,
+      nailsContactPhone: null,
+      lashBrowContactPhone: null,
     };
     expect(BUSINESS_INFO_MAPPING_RULES.special_hours).toBe(
       'negocio.horarios_especiales',

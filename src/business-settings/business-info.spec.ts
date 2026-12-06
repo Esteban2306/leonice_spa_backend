@@ -22,6 +22,8 @@ const SETTINGS = {
   address: 'Calle 1 # 2-3',
   additionalInfo: null,
   assessmentOffer: null,
+  nailsContactPhone: null,
+  lashBrowContactPhone: null,
 };
 
 const WINDOWS = [
@@ -200,6 +202,8 @@ describe('redirección a la agenda de otro número', () => {
     address: null,
     additionalInfo: null,
     assessmentOffer: null,
+    nailsContactPhone: null,
+    lashBrowContactPhone: null,
   };
 
   it('arma un enlace wa.me con el mensaje ya escrito y el indicativo de Colombia', () => {
@@ -212,6 +216,13 @@ describe('redirección a la agenda de otro número', () => {
     expect(whatsappLink('+1 415 555 0100', 'x')).toBe(
       'https://wa.me/14155550100?text=x',
     );
+  });
+
+  it('rechaza números que producirían un enlace roto', () => {
+    expect(whatsappLink('601 234 5678', 'x')).toBeNull(); // fijo sin +
+    expect(whatsappLink('03001234567', 'x')).toBeNull(); // 0 inicial
+    expect(whatsappLink('573001234567', 'x')).toContain('wa.me/573001234567');
+    expect(whatsappLink('+3001234567', 'x')).toContain('wa.me/3001234567');
   });
 
   it('un número vacío o inválido no redirige', () => {

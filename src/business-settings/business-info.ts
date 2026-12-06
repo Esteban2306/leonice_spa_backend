@@ -21,8 +21,8 @@ export interface BusinessSettingsRow {
   address: string | null;
   additionalInfo: string | null;
   assessmentOffer: string | null;
-  nailsContactPhone?: string | null;
-  lashBrowContactPhone?: string | null;
+  nailsContactPhone: string | null;
+  lashBrowContactPhone: string | null;
 }
 
 export interface ActiveEventRow {
@@ -58,17 +58,29 @@ export function minutesToClock(minutes: number): string {
 
 /**
  * Enlace de un toque al chat de otra agenda, con el mensaje ya escrito.
- * Acepta 10 dígitos de celular colombiano (3xx…) o el número completo con
- * indicativo; si no parece un número válido devuelve null (no se redirige).
+ * Con "+" el número se respeta tal cual (internacional). Sin "+" solo se
+ * acepta un celular colombiano: 10 dígitos que empiezan por 3 (se antepone
+ * 57) o 12 dígitos que empiezan por 57. Cualquier otra cosa (un fijo, un
+ * número incompleto) devuelve null: mejor no redirigir que mandar a un
+ * enlace roto.
  */
 export function whatsappLink(
   phone: string | null | undefined,
   message: string,
 ): string | null {
-  let digits = (phone ?? '').replace(/\D/g, '');
-  if (digits.length === 10 && digits.startsWith('3')) digits = `57${digits}`;
-  if (digits.length < 8 || digits.length > 15) return null;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  const raw = (phone ?? '').trim();
+  const digits = raw.replace(/\D/g, '');
+  let international: string | null = null;
+  if (raw.startsWith('+')) {
+    international = digits.length >= 8 && digits.length <= 15 ? digits : null;
+  } else if (digits.length === 10 && digits.startsWith('3')) {
+    international = `57${digits}`;
+  } else if (digits.length === 12 && digits.startsWith('57')) {
+    international = digits;
+  }
+  return international
+    ? `https://wa.me/${international}?text=${encodeURIComponent(message)}`
+    : null;
 }
 
 export const NAILS_REDIRECT_MESSAGE = 'Hola, quiero información y agendar uñas';
