@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ClientTagKey } from '@prisma/client';
+import { ClientTagKey, Prisma } from '@prisma/client';
 import { ClientsRepository } from './repositories/clients.repository';
 import { ClientTagsService } from './tags/client-tags.service';
 import { ResolveClientDto } from './dto/resolve-client.dto';
@@ -31,6 +31,13 @@ const MIN_PHONE_DIGITS = 4;
 
 export interface ResolveClientOptions {
   trustedIdentity: boolean;
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
 }
 
 @Injectable()
@@ -86,24 +93,34 @@ export class ClientsService {
         this.consentService.assertValidConsent(dto.consent);
       }
 
-      const created = await this.repository.create({
-        phone: normalizedPhone,
-        name: dto.name,
-        birthDate: dto.birthDate
-          ? calendarDateToUtcMidnight(dto.birthDate)
-          : null,
-        whatsappJid,
-        allergies: dto.allergies,
-        isPregnant: dto.isPregnant || false,
-      });
+      try {
+        const created = await this.repository.create({
+          phone: normalizedPhone,
+          name: dto.name,
+          birthDate: dto.birthDate
+            ? calendarDateToUtcMidnight(dto.birthDate)
+            : null,
+          whatsappJid,
+          allergies: dto.allergies,
+          isPregnant: dto.isPregnant || false,
+        });
 
-      if (hasSensitiveInput) {
-        await this.consentService.recordHealthDataConsent(
-          created.id,
-          dto.consent!.policyVersion,
-        );
+        if (hasSensitiveInput) {
+          await this.consentService.recordHealthDataConsent(
+            created.id,
+            dto.consent!.policyVersion,
+          );
+        }
+        return created;
+      } catch (error) {
+        // Otra petición simultánea de la misma clienta la creó entre la
+        // búsqueda y el alta: se sigue como clienta existente.
+        const existing = isUniqueViolation(error)
+          ? await this.repository.findByPhone(normalizedPhone)
+          : null;
+        if (!existing) throw error;
+        client = existing;
       }
-      return created;
     }
 
     if (!options.trustedIdentity) {
