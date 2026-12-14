@@ -227,4 +227,23 @@ describe('foto del cabello', () => {
       expect.objectContaining({ phone: null, lid: '123456789@lid' }),
     );
   });
+
+  it('un tipo de evento desconocido se ignora sin avisar a nadie', async () => {
+    const { controller, alerts } = build();
+    const out = await controller.receive(
+      { event: 'conversation.opened', data: {} },
+      'evt-9',
+    );
+    expect(out).toEqual({ received: true, ignored: true });
+    expect(alerts.alreadySeen).not.toHaveBeenCalled();
+  });
+
+  it('deduplica por el id firmado del cuerpo cuando viene', async () => {
+    const { controller, alerts } = build();
+    await controller.receive(
+      { ...event(), id: 'evt_body', version: 1, extra: true },
+      'delivery-1',
+    );
+    expect(alerts.alreadySeen).toHaveBeenCalledWith('evt_body');
+  });
 });

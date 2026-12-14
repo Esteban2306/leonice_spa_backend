@@ -21,6 +21,12 @@ import {
   HAIR_CAPABILITY as HAIR_PHOTO_CAPABILITY,
   hairPhotoPreview,
 } from './specialists/hair-photo-specialist';
+import {
+  eventIdOf,
+  eventOf,
+  validated,
+  VERIFICATION_EVENTS,
+} from './webhook-payload';
 
 const LIMIT_PER_MINUTE = 600;
 const VERIFICATION_CAPABILITY = 'image-analysis';
@@ -49,9 +55,14 @@ export class ConduitVerificationEventsController {
   @HttpCode(200)
   @Post()
   async receive(
-    @Body() dto: ConduitVerificationEventDto,
-    @Headers('x-conduit-event-id') eventId?: string,
+    @Body() body: unknown,
+    @Headers('x-conduit-event-id') deliveryId?: string,
   ) {
+    if (!VERIFICATION_EVENTS.has(eventOf(body))) {
+      return { received: true, ignored: true };
+    }
+    const dto = await validated(ConduitVerificationEventDto, body);
+    const eventId = eventIdOf(body, deliveryId);
     const { data } = dto;
     if (data.capability === HAIR_PHOTO_CAPABILITY) {
       return this.hairPhoto(dto, eventId);
