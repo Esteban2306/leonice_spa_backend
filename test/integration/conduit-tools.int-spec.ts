@@ -8,6 +8,8 @@ import {
   resetDatabase,
   resetThrottle,
 } from './app-harness';
+import { AvailabilityConsultedService } from 'src/conduit/availability-consulted.service';
+import { getCalendarDayKey } from 'src/reservations/domain/calendar-day-key';
 import { futureSlot, newClientDto, seedWorld, World } from './harness';
 
 const API = '/api/v1';
@@ -18,6 +20,11 @@ describe('Herramientas del bot de Conduit (llamadas como las hace Conduit)', () 
   let server: HttpServer;
   let world: World;
   const apiKey = process.env.CONDUIT_TOOL_API_KEY as string;
+
+  const consultDay = (phone: string, start: Date) =>
+    app
+      .get(AvailabilityConsultedService, { strict: false })
+      .markDay(phone, getCalendarDayKey(start));
 
   beforeAll(async () => {
     expect(apiKey).toBeDefined();
@@ -175,6 +182,7 @@ describe('Herramientas del bot de Conduit (llamadas como las hace Conduit)', () 
       treatments: [world.secondary.treatmentId],
       scheduledStart: futureSlot(12, 10).toISOString(),
     };
+    await consultDay(phone, futureSlot(12, 10));
     const key = 'reintento-misma-clave-0001';
     const first = await asConduit(
       'post',
@@ -203,8 +211,8 @@ describe('Herramientas del bot de Conduit (llamadas como las hace Conduit)', () 
     ).toBe(1);
   });
 
-  it('una interesada sin cita queda registrada solo con su nombre y al agendar se le pide la fecha', async () => {
-    const { phone, name, birthDate } = newClientDto('interesada');
+  it('una interesada sin cita queda registrada solo con su nombre y puede agendar sin fecha de nacimiento, que es opcional', async () => {
+    const { phone, name } = newClientDto('interesada');
     const registered = await asConduit('post', '/conduit/clients', phone).send({
       phone,
       name,
@@ -218,24 +226,21 @@ describe('Herramientas del bot de Conduit (llamadas como las hace Conduit)', () 
     const me = await asConduit('get', '/conduit/clients/me', phone);
     expect(me.body).toMatchObject({ registered: true, missingBirthDate: true });
 
-    const booking = (withBirthDate: boolean) =>
-      asConduit('post', '/conduit/booking/reservations', phone).send({
-        client: { phone, ...(withBirthDate && { birthDate }) },
-        treatments: [world.secondary.treatmentId],
-        scheduledStart: futureSlot(13, 10).toISOString(),
-      });
-
-    const without = await booking(false);
-    expect(without.status).toBeGreaterThanOrEqual(400);
-    expect(JSON.stringify(without.body)).toContain('birthDate');
-
-    expect((await booking(true)).status).toBe(201);
+    await consultDay(phone, futureSlot(13, 10));
+    const booked = await asConduit(
+      'post',
+      '/conduit/booking/reservations',
+      phone,
+    ).send({
+      client: { phone },
+      treatments: [world.secondary.treatmentId],
+      scheduledStart: futureSlot(13, 10).toISOString(),
+    });
+    expect(booked.status).toBe(201);
     const after = await prisma.client.client.findUniqueOrThrow({
       where: { phone },
     });
-    expect(after.birthDate?.toISOString().slice(0, 10)).toBe(birthDate);
-    const meAfter = await asConduit('get', '/conduit/clients/me', phone);
-    expect(meAfter.body).not.toHaveProperty('missingBirthDate');
+    expect(after.birthDate).toBeNull();
   });
 
   it('registrar a alguien sin nombre sigue sin permitirse', async () => {

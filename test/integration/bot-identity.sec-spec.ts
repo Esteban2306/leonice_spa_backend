@@ -12,6 +12,8 @@ import {
   resetDatabase,
   resetThrottle,
 } from './app-harness';
+import { AvailabilityConsultedService } from 'src/conduit/availability-consulted.service';
+import { getCalendarDayKey } from 'src/reservations/domain/calendar-day-key';
 import { futureSlot, newClientDto, seedWorld, World } from './harness';
 
 const API = '/api/v1';
@@ -49,6 +51,11 @@ describe('Aislamiento de identidad del bot: nunca datos de otra persona', () => 
       reservationId: reservations[0].id,
     };
   };
+
+  const consultDay = (phone: string, start: Date) =>
+    app
+      .get(AvailabilityConsultedService, { strict: false })
+      .markDay(phone, getCalendarDayKey(start));
 
   beforeAll(async () => {
     expect(apiKey).toBeDefined();
@@ -349,6 +356,7 @@ describe('Aislamiento de identidad del bot: nunca datos de otra persona', () => 
       const brunoCount = await prisma.client.reservation.count({
         where: { clientId: bruno.clientId },
       });
+      await consultDay(alice.phone, futureSlot(18, 9));
       const res = await call(
         'post',
         '/conduit/booking/reservations',

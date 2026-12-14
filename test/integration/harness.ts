@@ -5,6 +5,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { CloudinaryService } from 'src/infrastructure/cloudinary/cloudinary.service';
+import { REDIS_CLIENT } from 'src/infrastructure/redis/redis.constants';
 import { SafeCacheService } from 'src/infrastructure/redis/safe-cache.service';
 import { QUEUE_NAMES } from 'src/infrastructure/queue/queue.constants';
 import { PrismaModule } from 'src/infrastructure/database/prisma.module';
@@ -83,9 +84,26 @@ export class MemoryCache {
   }
 }
 
+/** Lo que usa el límite de intentos por teléfono, sin un Redis real. */
+function memoryRedis() {
+  const store = new Map<string, number>();
+  return {
+    get: (key: string) => Promise.resolve(store.get(key)?.toString() ?? null),
+    incr: (key: string) => {
+      const next = (store.get(key) ?? 0) + 1;
+      store.set(key, next);
+      return Promise.resolve(next);
+    },
+    ttl: () => Promise.resolve(-1),
+    expire: () => Promise.resolve(1),
+    del: (key: string) => Promise.resolve(store.delete(key) ? 1 : 0),
+  };
+}
+
 @Global()
 @Module({
   providers: [
+    { provide: REDIS_CLIENT, useValue: memoryRedis() },
     { provide: SafeCacheService, useValue: new MemoryCache() },
     {
       provide: CloudinaryService,
@@ -115,6 +133,7 @@ export class MemoryCache {
     },
   ],
   exports: [
+    REDIS_CLIENT,
     SafeCacheService,
     CloudinaryService,
     getQueueToken(QUEUE_NAMES.RESERVATION_TIMEOUTS),

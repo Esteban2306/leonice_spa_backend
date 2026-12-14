@@ -92,7 +92,9 @@ export async function createSecurityApp(
 
   const app = moduleRef.createNestApplication({ bufferLogs: false });
   configureApp(app);
-  await app.init();
+  // Escuchando una sola vez: si no, supertest abre un puerto por petición y
+  // las pruebas que lanzan muchas seguidas cortan conexiones (socket hang up).
+  await app.listen(0, '127.0.0.1');
 
   for (const [key, value] of Object.entries(previous)) {
     if (value === undefined) delete process.env[key];
