@@ -186,7 +186,10 @@ async function inspect(prisma: PrismaService, rawPhone: string) {
     where: { phone },
     include: {
       reservations: {
-        include: { treatment: { select: { name: true } } },
+        include: {
+          treatment: { select: { name: true } },
+          dependent: { select: { name: true, birthDate: true } },
+        },
         orderBy: { scheduledStart: 'asc' },
       },
       consentRecords: { select: { type: true } },
@@ -205,6 +208,12 @@ async function inspect(prisma: PrismaService, rawPhone: string) {
       status: r.status,
       start: r.scheduledStart.toISOString(),
       rescheduledFromId: r.rescheduledFromId,
+      dependent: r.dependent
+        ? {
+            name: r.dependent.name,
+            birthDate: r.dependent.birthDate.toISOString().slice(0, 10),
+          }
+        : null,
     })),
   };
 }

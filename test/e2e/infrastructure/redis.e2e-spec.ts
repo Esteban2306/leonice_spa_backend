@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ReservationStatus } from '@prisma/client';
 import request from 'supertest';
 import { IdempotencyService } from 'src/common/idempotency/idempotency.service';
@@ -91,12 +92,13 @@ describe('E2E: Redis real (caché, idempotencia, límites de uso y colas BullMQ)
 
   describe('límites de uso', () => {
     it('el endpoint público de cancelación responde 429 con aviso claro al pasar 10 intentos por minuto', async () => {
-      const id = '3f2a8f0e-1b7e-4c58-9a55-2d6f0c1e7a11';
       const statuses: number[] = [];
       let last: request.Response | undefined;
       for (let i = 0; i < 14; i++) {
+        // Un id distinto cada vez: así actúa solo el límite por IP y no el
+        // de teléfonos erróneos por reserva, que corta antes.
         last = await request(ctx.server)
-          .patch(`${API}/reservations/${id}/cancel`)
+          .patch(`${API}/reservations/${randomUUID()}/cancel`)
           .send({ phone: '+573001112233', scope: 'SINGLE' });
         statuses.push(last.status);
       }
