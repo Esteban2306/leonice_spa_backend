@@ -32,6 +32,7 @@ const PUBLIC_ALLOW_LIST = [
   'GET /api/v1/categories/:id',
   'GET /api/v1/health',
   'POST /api/v1/integrations/conduit/message-events',
+  'POST /api/v1/integrations/conduit/events',
   'POST /api/v1/integrations/conduit/verification-events',
   'GET /api/v1/products',
   'GET /api/v1/products/:id',

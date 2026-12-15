@@ -24,6 +24,8 @@ import { TeamQuoteService } from './quotes/team-quote.service';
 import { ConduitAdminController } from './admin/conduit-admin.controller';
 import { ConduitSpecialistController } from './admin/conduit-specialist.controller';
 import { ConduitVerificationEventsController } from './conduit-verification-events.controller';
+import { ConduitDomainEventsController } from './conduit-domain-events.controller';
+import { ConduitEventsWebhookSignatureGuard } from './guards/conduit-events-webhook-signature.guard';
 import { ReceiptAlertsService } from './verification/receipt-alerts.service';
 import { TeamHandoffService } from './handoff/team-handoff.service';
 import { BusinessSettingsModule } from '../business-settings/business-settings.module';
@@ -52,6 +54,7 @@ import { ConduitPromotionOffersService } from './promotions/conduit-promotion-of
     ConduitAdminController,
     ConduitSpecialistController,
     ConduitVerificationEventsController,
+    ConduitDomainEventsController,
     ConduitProductOrdersController,
   ],
   providers: [
@@ -63,6 +66,7 @@ import { ConduitPromotionOffersService } from './promotions/conduit-promotion-of
     ConduitMessageEventsService,
     ConduitWebhookSignatureGuard,
     ConduitVerificationWebhookSignatureGuard,
+    ConduitEventsWebhookSignatureGuard,
     ConduitOutboxRepository,
     ConduitOutboxService,
     ConduitOutboxListener,
