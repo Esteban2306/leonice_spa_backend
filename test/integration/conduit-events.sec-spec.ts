@@ -40,7 +40,7 @@ describe('eventos de Conduit en formato 2', () => {
   let ctx: SecurityApp;
   const previous = process.env.CONDUIT_EVENTS_WEBHOOK_SECRET;
   const post = (message: ReturnType<typeof signed>) =>
-    request(ctx.app.getHttpServer())
+    request(ctx.app.getHttpServer() as never)
       .post(URL)
       .set(message.headers)
       .send(message.raw);
@@ -58,6 +58,19 @@ describe('eventos de Conduit en formato 2', () => {
   it('acepta el envoltorio completo firmado, sin cookie ni CSRF', async () => {
     const res = await post(signed(body));
     expect(res.status).toBe(200);
+  });
+
+  it('sin secreto configurado responde 503, que Conduit reintenta', async () => {
+    delete process.env.CONDUIT_EVENTS_WEBHOOK_SECRET;
+    const bare = await createSecurityApp();
+    const message = signed(body);
+    const res = await request(bare.app.getHttpServer() as never)
+      .post(URL)
+      .set(message.headers)
+      .send(message.raw);
+    await bare.app.close();
+    process.env.CONDUIT_EVENTS_WEBHOOK_SECRET = SECRET;
+    expect(res.status).toBe(503);
   });
 
   it('rechaza la firma de otro secreto', async () => {

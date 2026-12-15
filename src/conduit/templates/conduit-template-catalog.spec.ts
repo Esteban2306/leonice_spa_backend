@@ -99,6 +99,7 @@ describe('CONDUIT_TEMPLATE_CATALOG', () => {
       'ADMIN_RECEIPT_RETRIES_EMAIL',
       'ADMIN_RECEIPT_REVIEW_EMAIL',
       'ADMIN_RESCHEDULED_EMAIL',
+      'ADMIN_STALLED_CHAT_EMAIL',
     ]);
     for (const email of emails) {
       expect(email.subject).toBeTruthy();

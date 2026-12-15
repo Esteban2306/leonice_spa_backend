@@ -43,6 +43,7 @@ export const JOB_NAMES = {
     'notify-client-product-payment-rejected',
   NOTIFY_CLIENT_PRODUCT_ORDER_READY: 'notify-client-product-order-ready',
   NOTIFY_ADMIN_RECEIPT_ISSUE: 'notify-admin-receipt-issue',
+  NOTIFY_ADMIN_STALLED_CHAT: 'notify-admin-stalled-chat',
   NOTIFY_ADMIN_IN_PROGRESS: 'notify-admin-in-progress',
   NOTIFY_CLIENT_EVENT_TICKET: 'notify-client-event-ticket',
   NOTIFY_CLIENT_EVENT_WINNER: 'notify-client-event-winner',

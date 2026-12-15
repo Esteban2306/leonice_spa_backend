@@ -10,18 +10,17 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator';
 import { SkipCsrf } from '../auth/decorators/skip-csrf.decorator';
+import { ClientsRepository } from '../clients/repositories/clients.repository';
+import { EVENT_TYPES } from '../common/events/constants/event.types';
+import { EventBusService } from '../common/events/event.service';
 import { SafeCacheService } from '../infrastructure/redis/safe-cache.service';
 import { ConduitDomainEventDto } from './dto/conduit-domain-event.dto';
 import { ConduitEventsWebhookSignatureGuard } from './guards/conduit-events-webhook-signature.guard';
-import { TeamHandoffService } from './handoff/team-handoff.service';
 import { parseReceiptContact } from './verification/receipt-alerts.service';
 import { eventOf, validated } from './webhook-payload';
 
 const LIMIT_PER_MINUTE = 600;
 const SEEN_TTL_SECONDS = 24 * 60 * 60;
-
-export const STALLED_REASON =
-  'Tiene un mensaje sin responder desde hace un rato: el asistente no logró contestarle. Revisa el chat.';
 
 const DOMAIN_EVENTS = new Set([
   'conversation.stalled',
@@ -38,7 +37,8 @@ export class ConduitDomainEventsController {
   private readonly logger = new Logger(ConduitDomainEventsController.name);
 
   constructor(
-    private readonly handoffs: TeamHandoffService,
+    private readonly clients: ClientsRepository,
+    private readonly eventBus: EventBusService,
     private readonly cache: SafeCacheService,
   ) {}
 
@@ -66,12 +66,21 @@ export class ConduitDomainEventsController {
       );
       return { received: true };
     }
-    return this.stalled(id, data.contact);
+    return this.stalled(id, data.contact, data.conversationId);
   }
 
-  private async stalled(eventId: string, address: string | undefined) {
+  private async stalled(
+    eventId: string,
+    address: string | undefined,
+    conversationId: string | undefined,
+  ) {
     const contact = parseReceiptContact(address);
-    if (!contact) return { received: true, ignored: true };
+    if (!contact) {
+      this.logger.warn(
+        `Mensaje sin responder sin contacto (conversación ${conversationId ?? '?'}): revisa includeContactData en Conduit.`,
+      );
+      return { received: true, ignored: true };
+    }
 
     const seenKey = `conduit:domain-event:${eventId}`;
     if (
@@ -82,13 +91,20 @@ export class ConduitDomainEventsController {
 
     let notified = false;
     try {
-      notified = await this.handoffs.request({
-        phone: contact.phone,
-        lid: contact.phone ? null : (address ?? null),
-        reason: STALLED_REASON,
-        requestId: eventId,
-        target: 'TEAM',
-      });
+      const client = contact.phone
+        ? await this.clients.findByPhone(contact.phone)
+        : null;
+      const results = await this.eventBus.publishAsync(
+        EVENT_TYPES.CONDUIT_CHAT_STALLED,
+        {
+          phone: contact.phone,
+          // Solo dígitos, como en el resto de avisos de LID.
+          lid: contact.phone ? null : contact.key.replace('lid:', ''),
+          clientName: client?.name ?? null,
+          eventId,
+        },
+      );
+      notified = results.some(Boolean);
     } finally {
       // Sin aviso no se da por visto: el reintento de Conduit debe procesarlo.
       if (!notified) await this.cache.delete(seenKey);
