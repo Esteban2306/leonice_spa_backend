@@ -41,6 +41,7 @@ import {
   type AdminProductPaymentNoticeJobData,
   type ClientProductPaymentNoticeJobData,
   type AdminReceiptNoticeJobData,
+  type AdminStalledChatNoticeJobData,
   type AdminRescheduleNoticeJobData,
   type CancellationChannel,
   type CancellationLinkNoticeJobData,
@@ -823,6 +824,34 @@ export class OperationalNotificationsService {
   }
 
   /** Un comprobante quedó en revisión o la clienta lleva varios rechazos. */
+  async notifyAdminStalledChat(
+    data: AdminStalledChatNoticeJobData,
+    ctx: ConduitSendContext,
+  ): Promise<void> {
+    // Se registra junto a los traspasos: es otro aviso de «atiende este chat».
+    const type = AutomationExecutionType.ADMIN_HANDOFF_NOTICE;
+    const recipient = await this.findActiveRecipient(data.recipientId);
+    if (!recipient) {
+      await this.executions.log({
+        type,
+        result: AutomationExecutionResult.SKIPPED,
+        reason: RECIPIENT_INACTIVE_REASON,
+      });
+      return;
+    }
+
+    await this.notifyRecipient(ctx, 'ADMIN_STALLED_CHAT', recipient, {
+      cliente: data.clientName ?? 'Cliente sin registrar',
+      telefono:
+        data.phone ?? `(número oculto por WhatsApp, LID ${data.lid ?? '?'})`,
+    });
+    await this.executions.log({
+      type,
+      result: AutomationExecutionResult.EXECUTED,
+      reason: `Mensaje sin responder, destinatario ${recipient.id}`,
+    });
+  }
+
   async notifyAdminReceiptIssue(
     data: AdminReceiptNoticeJobData,
     ctx: ConduitSendContext,

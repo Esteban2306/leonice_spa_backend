@@ -1,8 +1,5 @@
 import { ServiceUnavailableException } from '@nestjs/common';
-import {
-  ConduitDomainEventsController,
-  STALLED_REASON,
-} from './conduit-domain-events.controller';
+import { ConduitDomainEventsController } from './conduit-domain-events.controller';
 
 /** Cuerpo tal como lo arma Conduit en formato 2. */
 const event = (type: string, data: Record<string, unknown>) => ({
@@ -20,18 +17,20 @@ const event = (type: string, data: Record<string, unknown>) => ({
 });
 
 function build(options: { notified?: boolean; seen?: boolean } = {}) {
-  const handoffs = {
-    request: jest.fn().mockResolvedValue(options.notified ?? true),
+  const events = {
+    publishAsync: jest.fn().mockResolvedValue([options.notified ?? true]),
   };
+  const clients = { findByPhone: jest.fn().mockResolvedValue({ name: 'Ana' }) };
   const cache = {
     setIfAbsent: jest.fn().mockResolvedValue(!options.seen),
     delete: jest.fn().mockResolvedValue(undefined),
   };
   const controller = new ConduitDomainEventsController(
-    handoffs as never,
+    clients as never,
+    events as never,
     cache as never,
   );
-  return { controller, handoffs, cache };
+  return { controller, events, cache };
 }
 
 const stalled = event('conversation.stalled', {
@@ -45,11 +44,11 @@ describe('eventos de Conduit en formato 2', () => {
     await expect(w.controller.receive(stalled)).resolves.toEqual({
       received: true,
     });
-    expect(w.handoffs.request).toHaveBeenCalledWith(
+    expect(w.events.publishAsync).toHaveBeenCalledWith(
+      'conduit.chat_stalled',
       expect.objectContaining({
-        reason: STALLED_REASON,
-        requestId: 'evt_1',
-        target: 'TEAM',
+        clientName: 'Ana',
+        eventId: 'evt_1',
         lid: null,
       }),
     );
@@ -60,8 +59,9 @@ describe('eventos de Conduit en formato 2', () => {
     await w.controller.receive(
       event('conversation.stalled', { contact: '12345@lid' }),
     );
-    expect(w.handoffs.request).toHaveBeenCalledWith(
-      expect.objectContaining({ phone: null, lid: '12345@lid' }),
+    expect(w.events.publishAsync).toHaveBeenCalledWith(
+      'conduit.chat_stalled',
+      expect.objectContaining({ phone: null, lid: '12345' }),
     );
   });
 
@@ -70,7 +70,7 @@ describe('eventos de Conduit en formato 2', () => {
     await expect(w.controller.receive(stalled)).resolves.toMatchObject({
       duplicate: true,
     });
-    expect(w.handoffs.request).not.toHaveBeenCalled();
+    expect(w.events.publishAsync).not.toHaveBeenCalled();
   });
 
   it('si no se pudo avisar responde 503 y lo libera para el reintento', async () => {
@@ -94,7 +94,7 @@ describe('eventos de Conduit en formato 2', () => {
         received: true,
       });
     }
-    expect(w.handoffs.request).not.toHaveBeenCalled();
+    expect(w.events.publishAsync).not.toHaveBeenCalled();
   });
 
   it('un tipo que no usamos se acepta sin procesar, para no perderlo en reintentos', async () => {

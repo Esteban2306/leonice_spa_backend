@@ -20,7 +20,7 @@ export class ConduitWebhookSignatureGuard implements CanActivate {
   /** Cada webhook de Conduit tiene su propio secreto. */
   protected readonly secretKey: string = 'CONDUIT_WEBHOOK_SECRET';
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(protected readonly config: ConfigService) {}
 
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<RawBodyRequest>();

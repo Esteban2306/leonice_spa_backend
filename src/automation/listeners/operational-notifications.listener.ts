@@ -26,6 +26,7 @@ import {
   type AdminProductPaymentNoticeJobData,
   type ClientProductPaymentNoticeJobData,
   type AdminReceiptNoticeJobData,
+  type AdminStalledChatNoticeJobData,
   type CancellationLinkNoticeJobData,
   type ClientCancellationNoticeJobData,
   type ClientCancelledByAdminNoticeJobData,
@@ -463,6 +464,30 @@ export class OperationalNotificationsListener {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(
         `No se pudo encolar el aviso de comprobante: ${message}`,
+      );
+      return false;
+    }
+  }
+
+  @OnEvent(EVENT_TYPES.CONDUIT_CHAT_STALLED)
+  async handleChatStalled(
+    event: EventOf<EventPayloadMap, typeof EVENT_TYPES.CONDUIT_CHAT_STALLED>,
+  ): Promise<boolean> {
+    const { eventId, ...payload } = event.payload;
+    try {
+      const queued = await this.enqueueForAdmins<AdminStalledChatNoticeJobData>(
+        JOB_NAMES.NOTIFY_ADMIN_STALLED_CHAT,
+        'mensaje sin responder',
+        (recipientId) => ({
+          data: { ...payload, recipientId },
+          opts: { jobId: `admin-stalled-${eventId}-${recipientId}` },
+        }),
+      );
+      return queued > 0;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `No se pudo encolar el aviso de mensaje sin responder: ${message}`,
       );
       return false;
     }

@@ -39,6 +39,7 @@ import {
   AdminProductPaymentNoticeJobData,
   ClientProductPaymentNoticeJobData,
   AdminReceiptNoticeJobData,
+  AdminStalledChatNoticeJobData,
   CancellationLinkNoticeJobData,
   ClientCancellationNoticeJobData,
   ClientCancelledByAdminNoticeJobData,
@@ -72,6 +73,7 @@ type AutomationJobData =
   | AdminProductPaymentNoticeJobData
   | ClientProductPaymentNoticeJobData
   | AdminReceiptNoticeJobData
+  | AdminStalledChatNoticeJobData
   | AdminInProgressNoticeJobData
   | ClientEventTicketNoticeJobData
   | ClientDepositReminderJobData;
@@ -235,6 +237,11 @@ export class AutomationCommunicationsProcessor extends WorkerHost {
           job.data as AdminReceiptNoticeJobData,
           ctx,
         );
+      case JOB_NAMES.NOTIFY_ADMIN_STALLED_CHAT:
+        return this.notifications.notifyAdminStalledChat(
+          job.data as AdminStalledChatNoticeJobData,
+          ctx,
+        );
       case JOB_NAMES.SEND_CLIENT_CANCELLATION_LINK:
         return this.notifications.sendClientCancellationLink(
           job.data as CancellationLinkNoticeJobData,
@@ -330,6 +337,8 @@ export class AutomationCommunicationsProcessor extends WorkerHost {
         return AutomationExecutionType.CLIENT_PRODUCT_PAYMENT_VERIFIED_NOTICE;
       case JOB_NAMES.NOTIFY_ADMIN_RECEIPT_ISSUE:
         return AutomationExecutionType.ADMIN_RECEIPT_NOTICE;
+      case JOB_NAMES.NOTIFY_ADMIN_STALLED_CHAT:
+        return AutomationExecutionType.ADMIN_HANDOFF_NOTICE;
       case JOB_NAMES.NOTIFY_ADMIN_IN_PROGRESS:
         return AutomationExecutionType.ADMIN_IN_PROGRESS_NOTICE;
       case JOB_NAMES.NOTIFY_CLIENT_EVENT_TICKET:
