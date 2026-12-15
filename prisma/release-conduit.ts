@@ -278,6 +278,17 @@ export const PHOTO_REQUEST_RULE_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const SERVICE_RECOMMENDATION_RELEASE: ReleaseManifest = {
+  id: '2026-12-16-recomendacion-servicio',
+  intents: ['treatment_question'],
+  tools: [],
+  templates: [],
+  prompt: true,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const RELEASES: readonly ReleaseManifest[] = [
   SOFIA_RELEASE,
   GUIDANCE_RELEASE,
@@ -298,6 +309,7 @@ export const RELEASES: readonly ReleaseManifest[] = [
   // elige con CONDUIT_RELEASE_ID.
   STALLED_CHAT_RELEASE,
   PHOTO_REQUEST_RULE_RELEASE,
+  SERVICE_RECOMMENDATION_RELEASE,
   EXTERNAL_AGENDA_RELEASE,
 ];
 
