@@ -938,6 +938,21 @@ export const CONDUIT_INTENT_CATALOG: ConduitIntentSeed[] = [
     lockedMode: 'ACTIVE',
   },
   {
+    key: 'rule.team_wait',
+    name: 'Regla: la clienta escribe mientras el equipo decide',
+    description:
+      'Mientras una profesional define el servicio y el precio, el bot sigue atendiendo con esta nota (config.reason) en vez de callar hasta una hora. Sin esta regla espera en silencio.',
+    handler: 'TEMPLATE',
+    priority: 0,
+    patterns: [],
+    config: {
+      reason:
+        'Una profesional del equipo ya está definiendo el servicio y el precio de esta clienta. No recomiendes servicio ni des precio. Si pregunta cuándo o por una cita y ya hay un servicio definido (lo nombró ella o el equipo), dale los cupos más cercanos de ese servicio sin precio; si no hay uno definido, dile en una línea que apenas la profesional responda le das cupos y precio. No le pidas otra vez la foto ni repitas que ya avisaste.',
+    },
+    variants: {},
+    lockedMode: 'ACTIVE',
+  },
+  {
     key: 'rule.handoff_failed',
     name: 'Regla: traspaso sin nadie a quien avisar',
     description:

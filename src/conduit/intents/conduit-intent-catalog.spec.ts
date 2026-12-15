@@ -102,9 +102,13 @@ describe('CONDUIT_INTENT_CATALOG', () => {
       'rule.opt_out',
       'rule.photo_request',
       'rule.spam',
+      'rule.team_wait',
     ]);
     for (const rule of rules.filter(
-      (r) => r.key !== 'rule.spam' && r.key !== 'rule.photo_request',
+      (r) =>
+        r.key !== 'rule.spam' &&
+        r.key !== 'rule.photo_request' &&
+        r.key !== 'rule.team_wait',
     )) {
       expect(rule.variants.default.length).toBeGreaterThan(0);
     }

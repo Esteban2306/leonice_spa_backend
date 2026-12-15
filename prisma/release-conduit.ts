@@ -280,7 +280,7 @@ export const PHOTO_REQUEST_RULE_RELEASE: ReleaseManifest = {
 
 export const SERVICE_RECOMMENDATION_RELEASE: ReleaseManifest = {
   id: '2026-12-16-recomendacion-servicio',
-  intents: ['treatment_question'],
+  intents: ['treatment_question', 'rule.team_wait'],
   tools: [],
   templates: [],
   prompt: true,
