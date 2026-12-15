@@ -267,6 +267,17 @@ export const STALLED_CHAT_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const PHOTO_REQUEST_RULE_RELEASE: ReleaseManifest = {
+  id: '2026-12-15-regla-pedido-foto',
+  intents: ['rule.photo_request'],
+  tools: [],
+  templates: [],
+  prompt: false,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const RELEASES: readonly ReleaseManifest[] = [
   SOFIA_RELEASE,
   GUIDANCE_RELEASE,
@@ -286,6 +297,7 @@ export const RELEASES: readonly ReleaseManifest[] = [
   // No va al final: la entrega por defecto sigue siendo la del bot. Esta se
   // elige con CONDUIT_RELEASE_ID.
   STALLED_CHAT_RELEASE,
+  PHOTO_REQUEST_RULE_RELEASE,
   EXTERNAL_AGENDA_RELEASE,
 ];
 

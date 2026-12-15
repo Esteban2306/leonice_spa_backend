@@ -100,9 +100,12 @@ describe('CONDUIT_INTENT_CATALOG', () => {
       'rule.handoff_failed',
       'rule.opt_in',
       'rule.opt_out',
+      'rule.photo_request',
       'rule.spam',
     ]);
-    for (const rule of rules.filter((r) => r.key !== 'rule.spam')) {
+    for (const rule of rules.filter(
+      (r) => r.key !== 'rule.spam' && r.key !== 'rule.photo_request',
+    )) {
       expect(rule.variants.default.length).toBeGreaterThan(0);
     }
   });

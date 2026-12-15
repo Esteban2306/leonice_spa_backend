@@ -923,6 +923,21 @@ export const CONDUIT_INTENT_CATALOG: ConduitIntentSeed[] = [
     },
   },
   {
+    key: 'rule.photo_request',
+    name: 'Regla: foto que pide el bot',
+    description:
+      'Palabras del tema de la foto que el bot le pide a la clienta (variants.subjects) y aviso al equipo cuando llega (config.reason). Sin esta regla Conduit usa su respaldo.',
+    handler: 'TEMPLATE',
+    priority: 0,
+    patterns: [],
+    config: {
+      reason:
+        'La clienta envió la foto de su cabello para que le digas el precio o qué le conviene. Búscala en el chat y respóndele por ahí: el bot espera tu respuesta y, unos minutos después de tu último mensaje, sigue con la cita con lo que le digas.',
+    },
+    variants: { subjects: ['cabello', 'pelo'] },
+    lockedMode: 'ACTIVE',
+  },
+  {
     key: 'rule.handoff_failed',
     name: 'Regla: traspaso sin nadie a quien avisar',
     description:
