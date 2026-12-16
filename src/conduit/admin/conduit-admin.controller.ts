@@ -529,11 +529,12 @@ export class ConduitAdminController {
   @Get('dead-letters')
   deadLetters(
     @Query('requeued') requeued?: string,
+    @Query('includeDiscarded') includeDiscarded?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
     return this.call('GET', 'dead-letters', {
-      query: { requeued, page, limit },
+      query: { requeued, includeDiscarded, page, limit },
     });
   }
 
@@ -541,6 +542,13 @@ export class ConduitAdminController {
   @Post('dead-letters/:messageId/requeue')
   requeue(@Param('messageId', ParseUUIDPipe) messageId: string) {
     return this.call('POST', `dead-letters/${messageId}/requeue`);
+  }
+
+  /** Saca un mensaje fallido de la lista sin enviarlo (queda cancelado). */
+  @HttpCode(HttpStatus.OK)
+  @Post('dead-letters/:messageId/discard')
+  discardDeadLetter(@Param('messageId', ParseUUIDPipe) messageId: string) {
+    return this.call('POST', `dead-letters/${messageId}/discard`);
   }
 
   // ── Eventos de negocio hacia Conduit (outbox local) ─────────────────
