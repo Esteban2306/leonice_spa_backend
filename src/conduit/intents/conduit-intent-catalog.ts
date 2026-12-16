@@ -953,6 +953,16 @@ export const CONDUIT_INTENT_CATALOG: ConduitIntentSeed[] = [
     lockedMode: 'ACTIVE',
   },
   {
+    key: 'rule.conversation_end',
+    name: 'Regla: conversación terminada',
+    description:
+      'Con la regla ACTIVA, una despedida o cierre ("eso es todo", "nos vemos el viernes") no se responde. En SOMBRA solo se mide cuántas respuestas se ahorrarían.',
+    handler: 'TEMPLATE',
+    priority: 0,
+    patterns: [],
+    variants: {},
+  },
+  {
     key: 'rule.handoff_failed',
     name: 'Regla: traspaso sin nadie a quien avisar',
     description:
