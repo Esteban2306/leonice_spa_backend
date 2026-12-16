@@ -173,3 +173,23 @@ describe('ConduitAdminController — números a los que el bot nunca responde', 
     await expect(transform({ extra: 1 })).rejects.toBeDefined();
   });
 });
+
+describe('ConduitAdminController — descartar mensajes fallidos', () => {
+  const route = (method: string) => {
+    const handler = Object.getOwnPropertyDescriptor(
+      ConduitAdminController.prototype,
+      method,
+    )?.value as object;
+    return {
+      path: Reflect.getMetadata('path', handler) as string,
+      verb: Reflect.getMetadata('method', handler) as number,
+    };
+  };
+
+  it('expone POST dead-letters/:messageId/discard junto a reintentar', () => {
+    expect(route('discardDeadLetter')).toEqual({
+      path: 'dead-letters/:messageId/discard',
+      verb: route('requeue').verb,
+    });
+  });
+});
