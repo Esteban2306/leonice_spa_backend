@@ -50,7 +50,11 @@ function build(approvalRequired: boolean) {
     },
   };
   const eventBus = { publish: jest.fn() };
-  const approve = { executeTransfer: jest.fn().mockResolvedValue({}) };
+  const approve = {
+    executeTransfer: jest
+      .fn()
+      .mockResolvedValue({ approvedReservationIds: ['res-1'] }),
+  };
   const strategy = { submitProof: jest.fn().mockResolvedValue(deposit) };
   const orchestrator = new SubmitDepositProofOrchestrator(
     prisma as never,
@@ -77,7 +81,8 @@ function build(approvalRequired: boolean) {
 describe('SubmitDepositProofOrchestrator - aprobación automática', () => {
   it('aprueba sola la cita cuando el comprobante pasa los filtros', async () => {
     const { run, approve, eventBus } = build(false);
-    await run(goodFields);
+    const result = await run(goodFields);
+    expect(result.autoConfirmedReservationIds).toEqual(['res-1']);
     expect(approve.executeTransfer).toHaveBeenCalledWith(
       expect.objectContaining({
         reservationId: 'res-1',

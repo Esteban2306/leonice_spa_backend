@@ -1,3 +1,4 @@
+import { isGhost } from '../../reservations/domain/slot-holding';
 import { Injectable } from '@nestjs/common';
 import { ReservationsRepository } from '../../reservations/repositories/reservations.repository';
 import { resolveCalendarRange } from '../../reservations/domain/calendar-range';
@@ -28,6 +29,7 @@ export class AdminCalendarService {
       dayEnd!,
     );
 
+    const now = new Date();
     return {
       date: query.date ?? null,
       from: query.date ?? query.from,
@@ -43,6 +45,8 @@ export class AdminCalendarService {
         finalPrice: reservation.finalPrice.toString(),
         finalDurationMinutes: reservation.finalDurationMinutes,
         depositExpiresAt: reservation.depositExpiresAt,
+        slotHeldUntil: reservation.slotHeldUntil,
+        isGhost: isGhost(reservation, now),
         checkedInAt: reservation.checkedInAt,
         cancellationSource: reservation.cancellationSource,
         cancellationReason: reservation.cancellationReason,

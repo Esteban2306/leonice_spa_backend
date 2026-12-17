@@ -250,3 +250,40 @@ describe('redirección a la agenda de otro número', () => {
     expect(payload.lash_brow_agenda).toBe('');
   });
 });
+
+describe('regla de tiempo del anticipo', () => {
+  const base = {
+    depositAmount: 35,
+    depositInstructions: 'Nequi 300 123 4567',
+    depositPolicy: 'El anticipo no es reembolsable.',
+    cancellationPolicy: null,
+    address: null,
+    additionalInfo: null,
+    assessmentOffer: null,
+    nailsContactPhone: null,
+    lashBrowContactPhone: null,
+  };
+
+  it('apagada: el plazo sigue siendo "cuando puedas" y la política no cambia', () => {
+    const info = buildBotBusinessInfo(base, []);
+    expect(info.depositDeadline).toContain('cuando puedas');
+    expect(info.depositPolicy).toBe('El anticipo no es reembolsable.');
+  });
+
+  it('encendida: el plazo y la política explican las 12 y 36 horas', () => {
+    const info = buildBotBusinessInfo(
+      {
+        ...base,
+        slotHoldEnabled: true,
+        slotHoldHours: 12,
+        pendingCancelHours: 36,
+      },
+      [],
+    );
+    expect(info.depositDeadline).toContain('12 horas');
+    expect(info.depositDeadline).toContain('36 horas');
+    expect(info.depositDeadline).toContain('se cancela');
+    expect(info.depositPolicy).toContain('El anticipo no es reembolsable.');
+    expect(info.depositPolicy).toContain('se libera');
+  });
+});

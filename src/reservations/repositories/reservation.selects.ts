@@ -59,6 +59,7 @@ export const APPOINTMENT_SELECT = {
   finalPrice: true,
   finalDurationMinutes: true,
   depositExpiresAt: true,
+  slotHeldUntil: true,
   coveredByDepositId: true,
   checkedInAt: true,
   cancelledAt: true,

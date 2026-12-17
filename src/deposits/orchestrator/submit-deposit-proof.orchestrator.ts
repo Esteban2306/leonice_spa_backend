@@ -73,8 +73,8 @@ export class SubmitDepositProofOrchestrator {
       );
       uploaded ??= await this.uploadProof(params);
       const deposit = await this.recordProof(params, uploaded);
-      await this.afterRecorded(params, reservation, deposit);
-      return deposit;
+      const confirmed = await this.afterRecorded(params, reservation, deposit);
+      return { ...deposit, autoConfirmedReservationIds: confirmed };
     } catch (error) {
       if (uploaded && !(await this.isRecorded(uploaded.publicId))) {
         await this.discardQuietly(uploaded.publicId);
@@ -155,20 +155,21 @@ export class SubmitDepositProofOrchestrator {
     params: SubmitParams,
     reservation: { clientId: string; client: { phone: string } },
     deposit: { id: string; status: DepositStatus; imageUrl: string | null },
-  ) {
+  ): Promise<string[]> {
     if (deposit.status === DepositStatus.CONFIRMADO) {
       await this.confirmDepositOrchestrator.execute(params.reservationId);
-    } else if (await this.tryAutoApprove(params, deposit)) {
-      return;
-    } else {
-      this.eventBus.publish(EVENT_TYPES.DEPOSIT_SUBMITTED_FOR_REVIEW, {
-        depositId: deposit.id,
-        reservationId: params.reservationId,
-        clientId: reservation.clientId,
-        clientPhone: reservation.client.phone,
-        imageUrl: deposit.imageUrl ?? '',
-      });
+      return [params.reservationId];
     }
+    const autoConfirmed = await this.tryAutoApprove(params, deposit);
+    if (autoConfirmed.length > 0) return autoConfirmed;
+    this.eventBus.publish(EVENT_TYPES.DEPOSIT_SUBMITTED_FOR_REVIEW, {
+      depositId: deposit.id,
+      reservationId: params.reservationId,
+      clientId: reservation.clientId,
+      clientPhone: reservation.client.phone,
+      imageUrl: deposit.imageUrl ?? '',
+    });
+    return [];
   }
 
   /**
@@ -179,12 +180,12 @@ export class SubmitDepositProofOrchestrator {
   private async tryAutoApprove(
     params: SubmitParams,
     deposit: { id: string; status: DepositStatus },
-  ): Promise<boolean> {
+  ): Promise<string[]> {
     if (!params.verification || deposit.status !== DepositStatus.PENDIENTE) {
-      return false;
+      return [];
     }
     try {
-      if (await readDepositApprovalRequired(this.prisma)) return false;
+      if (await readDepositApprovalRequired(this.prisma)) return [];
       const settings = await this.prisma.client.businessSettings.findUnique({
         where: { id: 'default' },
         select: { depositAmount: true, depositInstructions: true },
@@ -203,21 +204,21 @@ export class SubmitDepositProofOrchestrator {
         this.logger.log(
           `Comprobante de la reserva ${params.reservationId} queda en revisión: ${decision.failures.join(', ')}`,
         );
-        return false;
+        return [];
       }
-      await this.approveDeposit.executeTransfer({
+      const approved = await this.approveDeposit.executeTransfer({
         reservationId: params.reservationId,
         // El abono se guarda en miles de COP, como lo envía el panel.
         amount: priceUnitsOf(decision.amount),
         minimum: settings?.depositAmount ?? 0,
       });
-      return true;
+      return approved.approvedReservationIds;
     } catch (error) {
       this.logger.error(
         `No se pudo aprobar sola la reserva ${params.reservationId}; queda en revisión`,
         error instanceof Error ? error.stack : String(error),
       );
-      return false;
+      return [];
     }
   }
 }

@@ -13,7 +13,18 @@ export const BUSINESS_DAY_NAMES = [
 export const DEPOSIT_DEADLINE_TEXT =
   'Envíanos la foto del comprobante por aquí cuando puedas.';
 
+/** La regla de tiempo del anticipo, tal como se le explica a la clienta y queda en las políticas. */
+export function slotHoldRuleText(
+  slotHoldHours: number,
+  pendingCancelHours: number,
+): string {
+  return `Al agendar, tu horario queda apartado ${slotHoldHours} horas mientras envías el comprobante del abono. Pasadas esas ${slotHoldHours} horas el horario se libera y otra persona puede tomarlo, pero tu cita sigue registrada y aún puedes enviar el comprobante: si el horario sigue libre, queda confirmada; si ya lo tomaron, el equipo te ayuda a elegir otro. Si en ${pendingCancelHours} horas desde que agendaste no llega el comprobante, la cita se cancela y debes volver a agendar. Si ya enviaste el comprobante, no se cancela mientras lo revisamos.`;
+}
+
 export interface BusinessSettingsRow {
+  slotHoldEnabled?: boolean;
+  slotHoldHours?: number;
+  pendingCancelHours?: number;
   depositAmount: number | null;
   depositInstructions: string | null;
   depositPolicy: string | null;
@@ -103,13 +114,23 @@ export function buildBotBusinessInfo(
     return { day, hours: ranges.length ? ranges.join(' y ') : 'cerrado' };
   });
 
+  const holdRule = settings.slotHoldEnabled
+    ? slotHoldRuleText(
+        settings.slotHoldHours ?? 12,
+        settings.pendingCancelHours ?? 36,
+      )
+    : null;
+
   return {
     depositAmount: settings.depositAmount,
     depositAmountCop:
       settings.depositAmount != null ? settings.depositAmount * 1000 : null,
     depositInstructions: settings.depositInstructions,
-    depositPolicy: settings.depositPolicy,
-    depositDeadline: DEPOSIT_DEADLINE_TEXT,
+    depositPolicy:
+      [settings.depositPolicy, holdRule]
+        .filter((part): part is string => !!part?.trim())
+        .join(' ') || null,
+    depositDeadline: holdRule ?? DEPOSIT_DEADLINE_TEXT,
     cancellationPolicy: settings.cancellationPolicy,
     address: settings.address,
     additionalInfo: settings.additionalInfo,

@@ -89,10 +89,12 @@ export class ClientAnonymizationService {
     });
 
     let deleted = 0;
-    for (const proof of proofs) {
-      if (await this.destroyQuietly(proof.imageCloudinaryId as string)) {
-        deleted += 1;
-      }
+    // Una transferencia que pagó varias citas comparte la misma imagen.
+    const publicIds = [
+      ...new Set(proofs.map((proof) => proof.imageCloudinaryId as string)),
+    ];
+    for (const publicId of publicIds) {
+      if (await this.destroyQuietly(publicId)) deleted += 1;
     }
     this.logger.log(
       `Cliente ${clientId} anonimizado (${deleted}/${proofs.length} comprobantes borrados)`,

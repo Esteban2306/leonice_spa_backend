@@ -1,3 +1,4 @@
+import { ReservationStatus } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../infrastructure/database/prisma.service';
 import { UpdateBusinessSettingsDto } from './dto/update-business-settings.dto';
@@ -64,6 +65,18 @@ export class BusinessSettingsService {
       create: { id: SETTINGS_ID, ...data },
       update: data,
     });
+    if (dto.slotHoldEnabled === false) {
+      // Al apagar el cupo con tiempo, las citas pendientes vuelven a ocupar su
+      // cupo sin plazo, como antes (los trabajos en cola ya no las cancelan).
+      await this.prisma.client.reservation.updateMany({
+        where: { status: ReservationStatus.PENDIENTE_DEPOSITO },
+        data: {
+          depositExpiresAt: null,
+          depositClockStartedAt: null,
+          slotHeldUntil: null,
+        },
+      });
+    }
     this.eventBus.publish(EVENT_TYPES.BUSINESS_INFO_CHANGED, {
       source: 'settings',
     });

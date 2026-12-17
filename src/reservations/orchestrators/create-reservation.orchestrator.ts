@@ -330,6 +330,13 @@ export class CreateReservationOrchestrator {
         segments: resolvedSegments,
         status: reservations[0].status,
         dependentName: dependent?.name,
+        depositLimits:
+          reservations[0].depositExpiresAt && slotHold.enabled
+            ? {
+                slotHoldHours: slotHold.slotHoldHours,
+                pendingCancelHours: slotHold.pendingCancelHours,
+              }
+            : undefined,
       }),
       creditAppliedReservationIds: creditAppliedIds,
     };
