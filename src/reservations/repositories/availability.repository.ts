@@ -169,6 +169,26 @@ export class AvailabilityRepository {
     });
   }
 
+  /**
+   * Toma, dentro de una transacción ya abierta, los candados de varios
+   * (día, categoría). Van en orden global para que dos operaciones sobre los
+   * mismos cupos nunca se bloqueen entre sí. La clave es la misma de
+   * `withCategoryLock`, así que se excluyen mutuamente.
+   */
+  async lockSlots(
+    tx: Prisma.TransactionClient,
+    slots: ReadonlyArray<{ date: Date; categoryId: string }>,
+  ): Promise<void> {
+    const keys = [
+      ...new Set(
+        slots.map((s) => `${getCalendarDayKey(s.date)}:${s.categoryId}`),
+      ),
+    ].sort();
+    for (const lockKey of keys) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+    }
+  }
+
   async withCategoriesLock<T>(
     categoryIds: string[],
     date: Date,

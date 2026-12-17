@@ -11,11 +11,7 @@ import { ConfirmDepositOrchestrator } from 'src/reservations/orchestrators/confi
 import { ReservationsRepository } from 'src/reservations/repositories/reservations.repository';
 import { SubmitParams } from '../types/deposits.types';
 import { normalizePhone } from 'src/clients/utils/normalize-phone.util';
-import {
-  DepositCoverage,
-  DepositStatus,
-  ReservationStatus,
-} from '@prisma/client';
+import { DepositStatus, ReservationStatus } from '@prisma/client';
 import { DomainException } from 'src/common/exceptions/domain.exception';
 import { AppException } from 'src/common/errors/app.exception';
 import { EventBusService } from 'src/common/events/event.service';
@@ -209,12 +205,11 @@ export class SubmitDepositProofOrchestrator {
         );
         return false;
       }
-      await this.approveDeposit.execute({
+      await this.approveDeposit.executeTransfer({
         reservationId: params.reservationId,
-        adminUserId: null,
-        coverage: DepositCoverage.ANTICIPO,
         // El abono se guarda en miles de COP, como lo envía el panel.
         amount: priceUnitsOf(decision.amount),
+        minimum: settings?.depositAmount ?? 0,
       });
       return true;
     } catch (error) {

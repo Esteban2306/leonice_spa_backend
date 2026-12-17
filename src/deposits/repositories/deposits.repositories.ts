@@ -173,6 +173,41 @@ export class DepositsRepository {
     });
   }
 
+  /**
+   * Abono confirmado de una cita pagada con una transferencia compartida: copia
+   * el comprobante y lo leído, sin el id del veredicto (que es único y queda en
+   * el abono original).
+   */
+  createConfirmedCopy(
+    source: {
+      imageUrl: string | null;
+      imageCloudinaryId: string | null;
+      verificationStatus: string | null;
+      verificationData: Prisma.JsonValue | null;
+    },
+    reservationId: string,
+    adminUserId: string | null,
+    coverage: DepositCoverage,
+    amount: number,
+    client: PrismaClientOrTx = this.prisma.client,
+  ) {
+    return client.depositRecord.create({
+      data: {
+        reservationId,
+        method: DepositVerificationMethod.MANUAL,
+        status: DepositStatus.CONFIRMADO,
+        coverage,
+        amount,
+        imageUrl: source.imageUrl,
+        imageCloudinaryId: source.imageCloudinaryId,
+        verificationStatus: source.verificationStatus,
+        verificationData: source.verificationData ?? undefined,
+        verifiedByUserId: adminUserId,
+        verifiedAt: new Date(),
+      },
+    });
+  }
+
   async markConfirmedIfPending(
     id: string,
     adminUserId: string | null,

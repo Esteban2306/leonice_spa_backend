@@ -97,6 +97,34 @@ export class ReservationsRepository {
     });
   }
 
+  /**
+   * Citas de la clienta que una transferencia puede pagar: pendientes de abono,
+   * futuras, sin abono confirmado ni comprobante propio por revisar.
+   */
+  findPendingForTransfer(
+    clientId: string,
+    now: Date,
+    client: PrismaClientOrTx = this.prisma.client,
+  ) {
+    return client.reservation.findMany({
+      where: {
+        clientId,
+        status: ReservationStatus.PENDIENTE_DEPOSITO,
+        scheduledStart: { gt: now },
+        coveredByDepositId: null,
+        deposit: {
+          none: {
+            OR: [
+              { status: DepositStatus.CONFIRMADO },
+              { status: DepositStatus.PENDIENTE, imageUrl: { not: null } },
+            ],
+          },
+        },
+      },
+      orderBy: SCHEDULE_ORDER,
+    });
+  }
+
   findGroupingProjection(filters: ReservationFilters) {
     return this.prisma.client.reservation.findMany({
       where: this.buildWhere(filters),

@@ -25,6 +25,7 @@ import { OperatingScheduleService } from './service/operating-schedule.service';
 import { DepositDeadlineService } from './service/deposit-deadline.service';
 import { CancellationLinkService } from './service/cancellation-link.service';
 import { ReservationSettlementService } from './service/reservation-settlement.service';
+import { GhostSlotService } from './service/ghost-slot.service';
 import { CancellationLinksController } from './cancellation-links.controller';
 
 @Module({
@@ -55,6 +56,7 @@ import { CancellationLinksController } from './cancellation-links.controller';
     ReviveReservationOrchestrator,
     DepositCreditService,
     ReservationSettlementService,
+    GhostSlotService,
   ],
   exports: [
     ReservationsService,
@@ -72,6 +74,7 @@ import { CancellationLinksController } from './cancellation-links.controller';
     ConfirmDepositOrchestrator,
     AdminCancelReservationOrchestrator,
     RescheduleReservationOrchestrator,
+    GhostSlotService,
   ],
 })
 export class ReservationsModule {}

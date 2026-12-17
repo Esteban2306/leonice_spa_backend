@@ -1,5 +1,6 @@
 import { DepositCoverage } from '@prisma/client';
 import {
+  IsBoolean,
   IsEnum,
   IsIn,
   IsNumber,
@@ -24,4 +25,9 @@ export class ApproveDepositDto {
   @IsOptional()
   @IsIn(APPROVE_SCOPES)
   scope?: ApproveScope;
+
+  /** Confirmar aunque el cupo de una cita fantasma ya lo haya tomado otra persona. */
+  @IsOptional()
+  @IsBoolean()
+  force?: boolean;
 }

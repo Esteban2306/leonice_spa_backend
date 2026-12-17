@@ -50,7 +50,7 @@ function build(approvalRequired: boolean) {
     },
   };
   const eventBus = { publish: jest.fn() };
-  const approve = { execute: jest.fn().mockResolvedValue({}) };
+  const approve = { executeTransfer: jest.fn().mockResolvedValue({}) };
   const strategy = { submitProof: jest.fn().mockResolvedValue(deposit) };
   const orchestrator = new SubmitDepositProofOrchestrator(
     prisma as never,
@@ -78,11 +78,11 @@ describe('SubmitDepositProofOrchestrator - aprobación automática', () => {
   it('aprueba sola la cita cuando el comprobante pasa los filtros', async () => {
     const { run, approve, eventBus } = build(false);
     await run(goodFields);
-    expect(approve.execute).toHaveBeenCalledWith(
+    expect(approve.executeTransfer).toHaveBeenCalledWith(
       expect.objectContaining({
         reservationId: 'res-1',
-        adminUserId: null,
         amount: 35,
+        minimum: 35,
       }),
     );
     expect(eventBus.publish).not.toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe('SubmitDepositProofOrchestrator - aprobación automática', () => {
   it('deja en revisión un comprobante que no pasa un filtro', async () => {
     const { run, approve, eventBus } = build(false);
     await run({ ...goodFields, amount: 10000 });
-    expect(approve.execute).not.toHaveBeenCalled();
+    expect(approve.executeTransfer).not.toHaveBeenCalled();
     expect(eventBus.publish).toHaveBeenCalledWith(
       EVENT_TYPES.DEPOSIT_SUBMITTED_FOR_REVIEW,
       expect.anything(),
@@ -101,19 +101,19 @@ describe('SubmitDepositProofOrchestrator - aprobación automática', () => {
   it('deja en revisión un comprobante sin verificación', async () => {
     const { run, approve } = build(false);
     await run(null);
-    expect(approve.execute).not.toHaveBeenCalled();
+    expect(approve.executeTransfer).not.toHaveBeenCalled();
   });
 
   it('con la aprobación manual requerida nunca aprueba sola', async () => {
     const { run, approve, eventBus } = build(true);
     await run(goodFields);
-    expect(approve.execute).not.toHaveBeenCalled();
+    expect(approve.executeTransfer).not.toHaveBeenCalled();
     expect(eventBus.publish).toHaveBeenCalled();
   });
 
   it('si la aprobación falla, el comprobante queda en revisión', async () => {
     const { run, approve, eventBus } = build(false);
-    approve.execute.mockRejectedValue(new Error('boom'));
+    approve.executeTransfer.mockRejectedValue(new Error('boom'));
     await expect(run(goodFields)).resolves.toBeDefined();
     expect(eventBus.publish).toHaveBeenCalledWith(
       EVENT_TYPES.DEPOSIT_SUBMITTED_FOR_REVIEW,

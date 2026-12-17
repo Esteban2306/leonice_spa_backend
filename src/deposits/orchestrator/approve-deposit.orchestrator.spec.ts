@@ -7,6 +7,8 @@ import {
 } from '@prisma/client';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { AvailabilityRepository } from '../../reservations/repositories/availability.repository';
+import { GhostSlotService } from '../../reservations/service/ghost-slot.service';
 import { ConfirmDepositOrchestrator } from '../../reservations/orchestrators/confirm-deposit.orchestrator';
 import { ReservationsRepository } from '../../reservations/repositories/reservations.repository';
 import { DepositCreditService } from '../../reservations/service/deposit-credit.service';
@@ -19,13 +21,16 @@ import {
 const reservation = (
   id: string,
   status: ReservationStatus = ReservationStatus.PENDIENTE_DEPOSITO,
+  overrides: Partial<Reservation> = {},
 ): Reservation =>
   ({
     id,
     status,
     clientId: 'c1',
+    categoryId: 'cat',
     comboGroupId: null,
     scheduledStart: new Date('2026-12-09T13:00:00Z'),
+    ...overrides,
   }) as Reservation;
 
 const deposit = (id: string, status: DepositStatus): DepositRecord =>
@@ -37,6 +42,10 @@ interface FixtureOptions {
   creditCovered?: string[];
   latestByReservation?: Record<string, DepositRecord | null>;
   markIfPendingResult?: boolean;
+  /** Otras citas pendientes de la misma clienta (para el abono compartido). */
+  pending?: Reservation[];
+  /** Citas fantasma cuyo cupo ya lo tomó otra persona. */
+  noRoomFor?: string[];
 }
 
 const buildFixture = (options: FixtureOptions) => {
@@ -46,6 +55,8 @@ const buildFixture = (options: FixtureOptions) => {
     markIfPending: [] as Array<{ id: string; amount: number }>,
     covered: [] as Array<{ ids: readonly string[]; depositId: string }>,
     afterConfirmed: [] as string[],
+    copies: [] as Array<{ reservationId: string; amount: number }>,
+    roomChecks: [] as string[],
   };
   const credit = new Set(options.creditCovered ?? []);
 
@@ -64,6 +75,16 @@ const buildFixture = (options: FixtureOptions) => {
       calls.created.push({ reservationId, amount });
       return Promise.resolve(deposit(`new-${reservationId}`, 'CONFIRMADO'));
     },
+    createConfirmedCopy: (
+      _source: unknown,
+      reservationId: string,
+      _admin: string | null,
+      _coverage: DepositCoverage,
+      amount: number,
+    ) => {
+      calls.copies.push({ reservationId, amount });
+      return Promise.resolve(deposit(`copy-${reservationId}`, 'CONFIRMADO'));
+    },
     findById: (id: string) => Promise.resolve(deposit(id, 'CONFIRMADO')),
     markConfirmedIfPending: (
       id: string,
@@ -76,7 +97,13 @@ const buildFixture = (options: FixtureOptions) => {
     },
   };
   const reservationsRepository = {
-    findById: () => Promise.resolve(options.anchor),
+    findById: (id: string) =>
+      Promise.resolve(
+        [options.anchor, ...(options.pending ?? [])].find((r) => r.id === id) ??
+          options.anchor,
+      ),
+    findPendingForTransfer: () =>
+      Promise.resolve([options.anchor, ...(options.pending ?? [])]),
     findByClientAndDayWithStatus: () =>
       Promise.resolve(options.group ?? [options.anchor]),
     setCoveredByDeposit: (ids: readonly string[], depositId: string) => {
@@ -98,12 +125,29 @@ const buildFixture = (options: FixtureOptions) => {
     isCoveredByCredit: (r: { id: string }) => Promise.resolve(credit.has(r.id)),
   };
 
+  const noRoom = new Set(options.noRoomFor ?? []);
+  const availabilityRepository = { lockSlots: () => Promise.resolve() };
+  const ghostSlot = {
+    hasRoom: (_tx: unknown, r: { id: string }) => {
+      calls.roomChecks.push(r.id);
+      return Promise.resolve(!noRoom.has(r.id));
+    },
+    assertHasRoom: (_tx: unknown, r: { id: string }) => {
+      calls.roomChecks.push(r.id);
+      return noRoom.has(r.id)
+        ? Promise.reject(new AppException('RESERVATION_SLOT_TAKEN'))
+        : Promise.resolve();
+    },
+  };
+
   const orchestrator = new ApproveDepositOrchestrator(
     prisma as unknown as PrismaService,
     repository as unknown as DepositsRepository,
     reservationsRepository as unknown as ReservationsRepository,
     confirmDeposit as unknown as ConfirmDepositOrchestrator,
     depositCredit as unknown as DepositCreditService,
+    availabilityRepository as unknown as AvailabilityRepository,
+    ghostSlot as unknown as GhostSlotService,
   );
   return { orchestrator, calls };
 };
@@ -305,5 +349,154 @@ describe('ApproveDepositOrchestrator', () => {
         'DEPOSIT_CONCURRENT_CHANGE',
       );
     });
+  });
+});
+
+describe('ApproveDepositOrchestrator - abono compartido y fantasmas', () => {
+  const proof = (id: string): DepositRecord =>
+    ({
+      id,
+      status: 'PENDIENTE',
+      imageUrl: 'https://img',
+      imageCloudinaryId: 'p',
+      verificationStatus: 'VERIFIED',
+      verificationData: {},
+    }) as unknown as DepositRecord;
+
+  const other = (id: string, day: number, extra: Partial<Reservation> = {}) =>
+    reservation(id, ReservationStatus.PENDIENTE_DEPOSITO, {
+      scheduledStart: new Date(`2026-12-${day}T13:00:00Z`),
+      ...extra,
+    });
+
+  it('200 pagan dos citas de días distintos: cada una con su abono de 100', async () => {
+    const { orchestrator, calls } = buildFixture({
+      anchor: other('a', 20),
+      pending: [other('b', 22)],
+      latestByReservation: { a: proof('dep-a') },
+    });
+    const result = await orchestrator.executeTransfer({
+      reservationId: 'a',
+      amount: 200,
+      minimum: 35,
+    });
+    expect(calls.markIfPending).toEqual([{ id: 'dep-a', amount: 100 }]);
+    expect(calls.copies).toEqual([{ reservationId: 'b', amount: 100 }]);
+    expect(calls.confirmed).toEqual(['a', 'b']);
+    expect(calls.covered).toEqual([
+      { ids: [], depositId: 'dep-a' },
+      { ids: [], depositId: 'copy-b' },
+    ]);
+    expect(result.approvedReservationIds).toEqual(['a', 'b']);
+    expect(calls.afterConfirmed).toEqual(['a', 'b']);
+  });
+
+  it('con el monto de una sola cita, las demás siguen pendientes', async () => {
+    const { orchestrator, calls } = buildFixture({
+      anchor: other('a', 20),
+      pending: [other('b', 22), other('c', 23)],
+      latestByReservation: { a: proof('dep-a') },
+    });
+    await orchestrator.executeTransfer({
+      reservationId: 'a',
+      amount: 40,
+      minimum: 35,
+    });
+    expect(calls.confirmed).toEqual(['a']);
+    expect(calls.copies).toEqual([]);
+    expect(calls.markIfPending).toEqual([{ id: 'dep-a', amount: 40 }]);
+  });
+
+  it('paga primero la cita del comprobante y luego las más próximas', async () => {
+    const { orchestrator, calls } = buildFixture({
+      anchor: other('far', 28),
+      pending: [other('late', 27), other('soon', 21)],
+      latestByReservation: { far: proof('dep-far') },
+    });
+    await orchestrator.executeTransfer({
+      reservationId: 'far',
+      amount: 70,
+      minimum: 35,
+    });
+    expect(calls.confirmed).toEqual(['far', 'soon']);
+  });
+
+  it('una combinación cuenta como una sola cita y sus miembros quedan cubiertos', async () => {
+    const { orchestrator, calls } = buildFixture({
+      anchor: other('a', 20, { comboGroupId: 'g1' }),
+      pending: [other('a2', 20, { comboGroupId: 'g1' }), other('b', 22)],
+      latestByReservation: { a: proof('dep-a') },
+    });
+    await orchestrator.executeTransfer({
+      reservationId: 'a',
+      amount: 70,
+      minimum: 35,
+    });
+    expect(calls.confirmed).toEqual(['a', 'a2', 'b']);
+    expect(calls.covered[0]).toEqual({ ids: ['a2'], depositId: 'dep-a' });
+    expect(calls.copies).toEqual([{ reservationId: 'b', amount: 35 }]);
+  });
+
+  it('salta una cita fantasma cuyo cupo ya no está y paga la siguiente', async () => {
+    const { orchestrator, calls } = buildFixture({
+      anchor: other('a', 20),
+      pending: [other('ghost', 21), other('b', 22)],
+      noRoomFor: ['ghost'],
+      latestByReservation: { a: proof('dep-a') },
+    });
+    await orchestrator.executeTransfer({
+      reservationId: 'a',
+      amount: 70,
+      minimum: 35,
+    });
+    expect(calls.confirmed).toEqual(['a', 'b']);
+  });
+
+  it('si la cita del comprobante es fantasma sin cupo, no confirma nada', async () => {
+    const { orchestrator, calls } = buildFixture({
+      anchor: other('a', 20),
+      pending: [other('b', 22)],
+      noRoomFor: ['a'],
+      latestByReservation: { a: proof('dep-a') },
+    });
+    await expectCode(
+      orchestrator.executeTransfer({
+        reservationId: 'a',
+        amount: 200,
+        minimum: 35,
+      }),
+      'RESERVATION_SLOT_TAKEN',
+    );
+    expect(calls.confirmed).toEqual([]);
+    expect(calls.markIfPending).toEqual([]);
+  });
+
+  it('exige un comprobante pendiente', async () => {
+    const { orchestrator } = buildFixture({ anchor: other('a', 20) });
+    await expectCode(
+      orchestrator.executeTransfer({
+        reservationId: 'a',
+        amount: 200,
+        minimum: 35,
+      }),
+      'DEPOSIT_NOT_PENDING',
+    );
+  });
+
+  it('aprobar a mano una fantasma sin cupo falla; con force confirma', async () => {
+    const fixture = buildFixture({
+      anchor: other('a', 20),
+      noRoomFor: ['a'],
+    });
+    await expectCode(
+      fixture.orchestrator.execute(command({ amount: 35 })),
+      'RESERVATION_SLOT_TAKEN',
+    );
+    expect(fixture.calls.confirmed).toEqual([]);
+
+    const forced = buildFixture({ anchor: other('a', 20), noRoomFor: ['a'] });
+    await forced.orchestrator.execute(command({ amount: 35, force: true }));
+    expect(forced.calls.confirmed).toEqual(['a']);
+    expect(forced.calls.roomChecks).toEqual([]);
   });
 });
