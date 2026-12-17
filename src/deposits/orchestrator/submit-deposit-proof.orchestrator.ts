@@ -33,6 +33,13 @@ export class SubmitDepositProofOrchestrator {
     private readonly eventBus: EventBusService,
   ) {}
 
+  /** Si este veredicto de Conduit ya se registró (reintento de la herramienta), devuelve ese depósito. */
+  findByVerificationId(verificationId: string) {
+    return this.prisma.client.depositRecord.findUnique({
+      where: { conduitVerificationId: verificationId },
+    });
+  }
+
   async assertCanSubmit(reservationId: string, phone: string) {
     const reservation =
       await this.reservationRepository.findByIdWithClientPhone(reservationId);
@@ -132,6 +139,7 @@ export class SubmitDepositProofOrchestrator {
           imageUrl: uploaded?.url,
           imageCloudinaryId: uploaded?.publicId,
           coverage: params.coverage,
+          verification: params.verification,
         },
         tx,
       );

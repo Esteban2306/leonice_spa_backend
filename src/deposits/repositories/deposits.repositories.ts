@@ -65,6 +65,8 @@ export class DepositsRepository {
         updatedAt: true,
         amount: true,
         appliedToReservationId: true,
+        verificationStatus: true,
+        verificationData: true,
       },
     });
   }
