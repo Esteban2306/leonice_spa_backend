@@ -53,6 +53,50 @@ export class CompleteReservationOrchestrator {
     const completedAt = alreadyCompleted
       ? (reservation.completedAt ?? new Date())
       : new Date();
+    try {
+      await this.runCompletion(
+        reservation,
+        command,
+        completedAt,
+        alreadyCompleted,
+      );
+    } catch (error: unknown) {
+      // Dos "terminar" a la vez sobre una cita ya completada: el segundo cobro
+      // choca con el único de reservationId y se trata como ya registrado.
+      if (
+        alreadyCompleted &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        return reservation;
+      }
+      throw error;
+    }
+
+    const updated = await this.repository.findById(reservationId);
+    if (!updated) throw new NotFoundException('Reserva no encontrada');
+
+    // Si ya estaba completada, el evento salió cuando se cerró: no se repite.
+    if (!alreadyCompleted) {
+      this.eventBus.publish(EVENT_TYPES.RESERVATION_COMPLETED, {
+        reservationId: updated.id,
+        clientId: updated.clientId,
+        treatmentId: updated.treatmentId,
+        categoryId: updated.categoryId,
+      });
+    }
+    return updated;
+  }
+
+  private async runCompletion(
+    reservation: NonNullable<
+      Awaited<ReturnType<ReservationsRepository['findById']>>
+    >,
+    command: CompleteReservationCommand,
+    completedAt: Date,
+    alreadyCompleted: boolean,
+  ): Promise<void> {
+    const reservationId = reservation.id;
     await this.prisma.client.$transaction(async (tx) => {
       const settlement = await this.settlement.compute(reservationId, tx);
       const advance = this.resolveAdvance(settlement, command.advanceAmount);
@@ -118,20 +162,6 @@ export class CompleteReservationOrchestrator {
         },
       });
     });
-
-    const updated = await this.repository.findById(reservationId);
-    if (!updated) throw new NotFoundException('Reserva no encontrada');
-
-    // Si ya estaba completada, el evento salió cuando se cerró: no se repite.
-    if (!alreadyCompleted) {
-      this.eventBus.publish(EVENT_TYPES.RESERVATION_COMPLETED, {
-        reservationId: updated.id,
-        clientId: updated.clientId,
-        treatmentId: updated.treatmentId,
-        categoryId: updated.categoryId,
-      });
-    }
-    return updated;
   }
 
   private resolveAdvance(

@@ -16,6 +16,7 @@ import { DomainException } from 'src/common/exceptions/domain.exception';
 import { AppException } from 'src/common/errors/app.exception';
 import { EventBusService } from 'src/common/events/event.service';
 import { acceptsProofByStatus } from 'src/reservations/domain/awaiting-deposit';
+import { readDepositApprovalRequired } from 'src/reservations/service/reservation-flow-settings';
 import { EVENT_TYPES } from 'src/common/events/constants/event.types';
 
 export const SUPERSEDED_PROOF_REASON =
@@ -52,7 +53,12 @@ export class SubmitDepositProofOrchestrator {
         'No se pudo verificar la propiedad de esta reserva',
       );
     }
-    if (!acceptsProofByStatus(reservation)) {
+    if (
+      !acceptsProofByStatus(
+        reservation,
+        await readDepositApprovalRequired(this.prisma),
+      )
+    ) {
       throw new DomainException(
         `Esta reserva no está esperando un depósito (estado actual: ${reservation.status})`,
       );
@@ -118,6 +124,7 @@ export class SubmitDepositProofOrchestrator {
     params: SubmitParams,
     uploaded: { url: string; publicId: string } | undefined,
   ) {
+    const approvalRequired = await readDepositApprovalRequired(this.prisma);
     return this.prisma.client.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<
         { status: ReservationStatus; scheduledStart: Date }[]
@@ -125,10 +132,13 @@ export class SubmitDepositProofOrchestrator {
         SELECT status, scheduled_start AS "scheduledStart" FROM reservations WHERE id = ${params.reservationId} FOR UPDATE`;
       const currentStatus = locked[0]?.status;
       if (
-        !acceptsProofByStatus({
-          status: currentStatus,
-          scheduledStart: locked[0]?.scheduledStart,
-        })
+        !acceptsProofByStatus(
+          {
+            status: currentStatus,
+            scheduledStart: locked[0]?.scheduledStart,
+          },
+          approvalRequired,
+        )
       ) {
         throw new DomainException(
           `Esta reserva no está esperando un depósito (estado actual: ${currentStatus ?? 'desconocido'})`,

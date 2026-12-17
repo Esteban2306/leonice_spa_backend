@@ -45,6 +45,7 @@ import { DepositCreditService } from '../service/deposit-credit.service';
 import { AppException } from '../../common/errors/app.exception';
 import { ConfirmDepositOrchestrator } from './confirm-deposit.orchestrator';
 import { resolveInitialStatus } from '../domain/initial-reservation-status';
+import { readDepositApprovalRequired } from '../service/reservation-flow-settings';
 
 export interface CreateReservationOptions extends ResolveClientOptions {
   priceOverrides?: ReadonlyMap<string, number>;
@@ -138,11 +139,7 @@ export class CreateReservationOrchestrator {
     const comboGroupId = draftSegments.length > 1 ? randomUUID() : null;
 
     const withoutDeposit = options.trustedIdentity && client.depositExempt;
-    const settings = await this.prisma.client.businessSettings.findUnique({
-      where: { id: 'default' },
-      select: { depositApprovalRequired: true },
-    });
-    const approvalRequired = settings?.depositApprovalRequired ?? true;
+    const approvalRequired = await readDepositApprovalRequired(this.prisma);
     const initialStatus = resolveInitialStatus({
       withoutDeposit,
       approvalRequired,

@@ -79,6 +79,17 @@ const buildFixture = (options: FixtureOptions) => {
     findById: () => Promise.resolve(options.anchor),
     findByClientAndDayWithStatus: () =>
       Promise.resolve(options.group ?? [options.anchor]),
+    findConfirmedWithoutDepositIds: (
+      _clientId: string,
+      _start: Date,
+      _end: Date,
+      exclude: string,
+    ) =>
+      Promise.resolve(
+        (options.group ?? [options.anchor])
+          .filter((r) => r.id !== exclude)
+          .map((r) => r.id),
+      ),
     setCoveredByDeposit: (ids: readonly string[], depositId: string) => {
       calls.covered.push({ ids, depositId });
       return Promise.resolve();

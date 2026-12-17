@@ -38,6 +38,16 @@ describe('buildCustomerConfirmation', () => {
     ).toContain('Queda confirmada.');
   });
 
+  it('confirmada al agendar pero sin abono: queda agendada y pide el abono', () => {
+    const text = buildCustomerConfirmation({
+      segments: [seg()],
+      status: ReservationStatus.CONFIRMADA,
+      depositDue: true,
+    });
+    expect(text).toContain('Queda agendada. Para asegurarla, envía el abono.');
+    expect(text).not.toContain('Queda confirmada');
+  });
+
   it('para una tercera persona nombra a quién es y no dice "tu cita"', () => {
     const text = buildCustomerConfirmation({
       segments: [seg()],

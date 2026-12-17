@@ -5,6 +5,7 @@ import { normalizePhone } from '../../clients/utils/normalize-phone.util';
 import { DomainException } from '../../common/exceptions/domain.exception';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { awaitingDepositWhere } from '../../reservations/domain/awaiting-deposit';
+import { readDepositApprovalRequired } from '../../reservations/service/reservation-flow-settings';
 
 export interface PendingDepositCandidate {
   reservationId: string;
@@ -59,11 +60,12 @@ export class PendingDepositLookupService {
       );
     }
 
+    const approvalRequired = await readDepositApprovalRequired(this.prisma);
     const [pending, released] = await Promise.all([
       this.prisma.client.reservation.findMany({
         where: {
           clientId: client.id,
-          ...awaitingDepositWhere(now),
+          ...awaitingDepositWhere(now, approvalRequired),
         },
         select: {
           id: true,

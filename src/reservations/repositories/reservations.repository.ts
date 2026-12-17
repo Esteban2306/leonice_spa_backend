@@ -330,6 +330,30 @@ export class ReservationsRepository {
     return rows.map((r) => r.id);
   }
 
+  /** Citas confirmadas del día sin abono propio, sin crédito y sin otro abono que las cubra. */
+  async findConfirmedWithoutDepositIds(
+    clientId: string,
+    dayStart: Date,
+    dayEnd: Date,
+    excludeReservationId: string,
+    client: PrismaClientOrTx = this.prisma.client,
+  ): Promise<string[]> {
+    const rows = await client.reservation.findMany({
+      where: {
+        clientId,
+        status: ReservationStatus.CONFIRMADA,
+        scheduledStart: { gte: dayStart, lt: dayEnd },
+        id: { not: excludeReservationId },
+        coveredByDepositId: null,
+        deposit: { none: { status: DepositStatus.CONFIRMADO } },
+        appliedDeposits: { none: {} },
+      },
+      select: { id: true },
+      orderBy: SCHEDULE_ORDER,
+    });
+    return rows.map((r) => r.id);
+  }
+
   async setCoveredByDeposit(
     reservationIds: readonly string[],
     depositId: string,
@@ -416,6 +440,11 @@ export class ReservationsRepository {
   }
 
   async getDashboardSummary(dayStart: Date, dayEnd: Date) {
+    const flags = await this.prisma.client.businessSettings.findUnique({
+      where: { id: 'default' },
+      select: { autoCompleteEnabled: true },
+    });
+    const onlyCharged = flags?.autoCompleteEnabled ?? false;
     const [
       completedReservations,
       pendingReservations,
@@ -449,7 +478,7 @@ export class ReservationsRepository {
         },
       }),
 
-      // Solo lo ya cobrado: una cita cerrada sola sin cobro aún no es ingreso.
+      // Con el cierre automático encendido, una cita cerrada sola sin cobro aún no es ingreso.
       this.prisma.client.reservation.aggregate({
         where: {
           scheduledStart: {
@@ -457,7 +486,7 @@ export class ReservationsRepository {
             lt: dayEnd,
           },
           status: ReservationStatus.COMPLETADA,
-          payment: { isNot: null },
+          ...(onlyCharged ? { payment: { isNot: null } } : {}),
         },
         _sum: {
           finalPrice: true,

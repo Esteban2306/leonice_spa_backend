@@ -9,7 +9,12 @@ import { Prisma, ReservationStatus } from '@prisma/client';
  * - CONFIRMADA futura sin abono confirmado, sin abono cubriéndola, sin crédito
  *   aplicado y de una clienta que no está exenta.
  */
-export function awaitingDepositWhere(now: Date): Prisma.ReservationWhereInput {
+export function awaitingDepositWhere(
+  now: Date,
+  approvalRequired = true,
+): Prisma.ReservationWhereInput {
+  // Con la aprobación requerida solo espera abono lo que está PENDIENTE_DEPOSITO.
+  if (approvalRequired) return { status: ReservationStatus.PENDIENTE_DEPOSITO };
   return {
     OR: [
       { status: ReservationStatus.PENDIENTE_DEPOSITO },
@@ -36,9 +41,11 @@ export interface ProofTarget {
  */
 export function acceptsProofByStatus(
   target: ProofTarget,
+  approvalRequired: boolean,
   now: Date = new Date(),
 ): boolean {
   if (target.status === ReservationStatus.PENDIENTE_DEPOSITO) return true;
+  if (approvalRequired) return false;
   return (
     target.status === ReservationStatus.CONFIRMADA &&
     !!target.scheduledStart &&

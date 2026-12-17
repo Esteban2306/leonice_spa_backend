@@ -1,4 +1,4 @@
-import { ReservationStatus } from '@prisma/client';
+import { Prisma, ReservationStatus } from '@prisma/client';
 import { EVENT_TYPES } from '../../common/events/constants/event.types';
 import { CompleteReservationOrchestrator } from './complete-reservation.orchestrator';
 
@@ -98,5 +98,16 @@ describe('terminar una cita', () => {
     expect(tx.reservationPayment.create).toHaveBeenCalledTimes(1);
     expect(tx.siigoSync.create).toHaveBeenCalledTimes(1);
     expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('dos cobros a la vez sobre una cita ya completada: el segundo no falla', async () => {
+    const { orchestrator, tx } = build(ReservationStatus.COMPLETADA, false);
+    tx.reservationPayment.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
+    await expect(orchestrator.execute(command)).resolves.toBeDefined();
   });
 });
