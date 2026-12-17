@@ -108,4 +108,27 @@ export class UpdateBusinessSettingsDto {
   @IsOptional()
   @IsBoolean()
   autoCompleteEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  slotHoldEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(72)
+  slotHoldHours?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(168)
+  pendingCancelHours?: number;
+
+  /** Nulo apaga el tope. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  maxPendingPerClient?: number | null;
 }

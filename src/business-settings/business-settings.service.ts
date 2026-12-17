@@ -47,6 +47,10 @@ export class BusinessSettingsService {
         leadFollowUpEnabled: false,
         depositApprovalRequired: true,
         autoCompleteEnabled: false,
+        slotHoldEnabled: false,
+        slotHoldHours: 12,
+        pendingCancelHours: 36,
+        maxPendingPerClient: null,
         updatedByUserId: null,
         updatedAt: null,
       }

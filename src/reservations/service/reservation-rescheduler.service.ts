@@ -94,6 +94,18 @@ export class ReservationRescheduler {
           throw new AppException(RESCHEDULE_ERROR_CODES.CONCURRENT_CHANGE);
         }
 
+        // El reloj del abono no se reinicia al reagendar. Si la nueva hora cae
+        // antes de que termine el cupo apartado, la cita nunca pasa a fantasma.
+        if (
+          current.slotHeldUntil &&
+          newScheduledStart.getTime() <= current.slotHeldUntil.getTime()
+        ) {
+          await tx.reservation.update({
+            where: { id: current.id },
+            data: { slotHeldUntil: null },
+          });
+        }
+
         const updated = await this.reservationsRepository.findById(
           current.id,
           tx,

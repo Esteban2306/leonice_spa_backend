@@ -56,6 +56,7 @@ export class PlacementCheckService {
         end,
         tx,
         excludeReservationId,
+        now,
       );
     const sameTreatmentStarts =
       await this.reservationsRepository.findActiveStartsForPersonTreatment(

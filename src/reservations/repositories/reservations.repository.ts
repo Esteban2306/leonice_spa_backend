@@ -33,6 +33,7 @@ interface UpdateStatusData {
   completedAt?: Date;
   depositExpiresAt?: Date | null;
   depositClockStartedAt?: Date | null;
+  slotHeldUntil?: Date | null;
   noShowFromStatus?: ReservationStatus | null;
 }
 
@@ -201,6 +202,8 @@ export class ReservationsRepository {
       where: {
         status: ReservationStatus.PENDIENTE_DEPOSITO,
         depositExpiresAt: { lt: now },
+        // Una cita que ya empezó la resuelve el barrido de no-show, no el de plazo.
+        scheduledStart: { gt: now },
         deposit: {
           none: { status: DepositStatus.PENDIENTE, imageUrl: { not: null } },
         },

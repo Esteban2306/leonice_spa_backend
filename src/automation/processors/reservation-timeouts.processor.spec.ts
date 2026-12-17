@@ -68,7 +68,11 @@ const buildFixture = (
               id: 'r1',
               status,
               checkedInAt: null,
-              scheduledStart: options.scheduledStart ?? new Date(0),
+              scheduledStart:
+                options.scheduledStart ??
+                (status === 'PENDIENTE_DEPOSITO'
+                  ? new Date(Date.now() + 86_400_000)
+                  : new Date(0)),
               depositExpiresAt:
                 options.depositExpiresAt === undefined
                   ? EXPIRED_DEADLINE
@@ -164,6 +168,19 @@ describe('ReservationTimeoutsProcessor', () => {
     expect(cancelCalls).toHaveLength(0);
     expect(logged[0]?.result).toBe(AutomationExecutionResult.SKIPPED);
     expect(logged[0]?.reason).toContain('comprobante');
+  });
+
+  it('no cancela por plazo una cita que ya empezó (la resuelve el no-show)', async () => {
+    const { processor, cancelCalls, logged } = buildFixture(
+      ReservationStatus.PENDIENTE_DEPOSITO,
+      { scheduledStart: new Date(Date.now() - 60_000) },
+    );
+
+    await processor.process(buildJob(JOB_NAMES.DEPOSITO_TIMEOUT));
+
+    expect(cancelCalls).toHaveLength(0);
+    expect(logged[0]?.result).toBe(AutomationExecutionResult.SKIPPED);
+    expect(logged[0]?.reason).toContain('no-show');
   });
 
   it('no cancela una reserva sin plazo de depósito (revivida)', async () => {
@@ -283,6 +300,7 @@ describe('ReservationTimeoutsProcessor', () => {
     async (status) => {
       const { processor, noShowCalls, logged } = buildFixture(status, {
         overdueIds: ['r1'],
+        scheduledStart: new Date(0),
       });
 
       await processor.process(buildJob(JOB_NAMES.NO_SHOW_SWEEP));

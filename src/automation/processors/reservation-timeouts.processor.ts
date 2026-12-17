@@ -312,6 +312,15 @@ export class ReservationTimeoutsProcessor extends WorkerHost {
         return;
       }
 
+      if (reservation.scheduledStart.getTime() <= Date.now()) {
+        await this.skip(
+          type,
+          reservationId,
+          'La cita ya empezó: la resuelve el barrido de no-show',
+        );
+        return;
+      }
+
       if (!reservation.depositExpiresAt) {
         await this.skip(
           type,

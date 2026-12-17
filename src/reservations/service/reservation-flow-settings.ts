@@ -13,3 +13,32 @@ export async function readDepositApprovalRequired(
   });
   return settings?.depositApprovalRequired ?? true;
 }
+
+export interface SlotHoldConfig {
+  enabled: boolean;
+  slotHoldHours: number;
+  pendingCancelHours: number;
+  /** Nulo = sin tope de citas pendientes por clienta. */
+  maxPendingPerClient: number | null;
+}
+
+/** Ajustes del cupo con tiempo y del tope de citas pendientes. Por defecto, todo apagado. */
+export async function readSlotHoldConfig(
+  prisma: PrismaService,
+): Promise<SlotHoldConfig> {
+  const settings = await prisma.client.businessSettings.findUnique({
+    where: { id: 'default' },
+    select: {
+      slotHoldEnabled: true,
+      slotHoldHours: true,
+      pendingCancelHours: true,
+      maxPendingPerClient: true,
+    },
+  });
+  return {
+    enabled: settings?.slotHoldEnabled ?? false,
+    slotHoldHours: settings?.slotHoldHours ?? 12,
+    pendingCancelHours: settings?.pendingCancelHours ?? 36,
+    maxPendingPerClient: settings?.maxPendingPerClient ?? null,
+  };
+}

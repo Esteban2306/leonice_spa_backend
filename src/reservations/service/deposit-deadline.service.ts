@@ -104,7 +104,23 @@ export class DepositDeadlineService {
     return extended;
   }
 
+  /** Solo la cancelación por falta de comprobante, sin recordatorio. */
+  async scheduleCancellation(
+    reservationId: string,
+    expiresAt: Date,
+  ): Promise<void> {
+    await this.enqueueTimeout(reservationId, expiresAt);
+  }
+
   async scheduleTimeout(reservationId: string, expiresAt: Date): Promise<void> {
+    await this.enqueueTimeout(reservationId, expiresAt);
+    await this.scheduleReminder(reservationId, expiresAt);
+  }
+
+  private async enqueueTimeout(
+    reservationId: string,
+    expiresAt: Date,
+  ): Promise<void> {
     const lateFailure = (error: unknown) =>
       this.logger.error(
         `deposito-timeout de ${reservationId} no se encoló al volver Redis; lo cubrirá el barrido: ${error instanceof Error ? error.message : String(error)}`,
@@ -129,7 +145,6 @@ export class DepositDeadlineService {
         `No se pudo encolar deposito-timeout de ${reservationId}; lo cubrirá el barrido: ${message}`,
       );
     }
-    await this.scheduleReminder(reservationId, expiresAt);
   }
 
   private async scheduleReminder(
