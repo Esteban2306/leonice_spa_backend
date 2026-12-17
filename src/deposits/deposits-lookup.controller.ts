@@ -5,10 +5,18 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
+  Logger,
   NotFoundException,
   Post,
   Query,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  depositVerificationOf,
+  readPassport,
+} from '../conduit/verification/conduit-passport.reader';
+import type { PassportHeaders } from '../conduit/verification/conduit-passport.reader';
 import { ConduitTool } from '../conduit/decorators/conduit-tool.decorator';
 import { VerifiedPhone } from '../conduit/decorators/verified-phone.decorator';
 import { PendingDepositLookupService } from './services/pending-deposit-lookup.service';
@@ -38,7 +46,10 @@ function depositHint(deposits: {
 
 @Controller({ path: 'deposits', version: '1' })
 export class DepositsLookupController {
+  private readonly logger = new Logger(DepositsLookupController.name);
+
   constructor(
+    private readonly config: ConfigService,
     private readonly lookupService: PendingDepositLookupService,
     private readonly submitOrchestrator: SubmitDepositProofOrchestrator,
     private readonly manualStrategy: ManualDepositVerificationStrategy,
@@ -104,7 +115,28 @@ export class DepositsLookupController {
   async submitAutomaticProof(
     @Body() dto: SubmitConduitDepositDto,
     @VerifiedPhone() phone: string,
+    @Headers() headers: PassportHeaders,
   ) {
+    // Lo que Conduit verificó de la imagen. Nunca rechaza: sin pasaporte, con
+    // firma inválida o sin verificar, el comprobante queda pendiente de revisión.
+    const reading = readPassport(headers, {
+      secret: this.config.getOrThrow<string>('CONDUIT_TOOL_API_KEY'),
+    });
+    const verification = depositVerificationOf(reading);
+    if (reading.kind === 'invalid') {
+      this.logger.warn(
+        `Pasaporte de verificación inválido (${reading.why}): el comprobante queda pendiente de revisión`,
+      );
+    }
+
+    // Reintento de la herramienta con el mismo veredicto: no se vuelve a registrar.
+    if (verification.conduitVerificationId) {
+      const existing = await this.submitOrchestrator.findByVerificationId(
+        verification.conduitVerificationId,
+      );
+      if (existing) return this.botView(existing);
+    }
+
     const reservationId =
       dto.reservationId ?? (await this.lookupService.resolveSingle(phone));
 
@@ -115,11 +147,30 @@ export class DepositsLookupController {
       reservationId,
     );
 
-    return this.submitOrchestrator.execute({
+    const deposit = await this.submitOrchestrator.execute({
       strategy: this.manualStrategy,
       reservationId,
       phone,
       preUploadedImage: uploaded,
+      verification,
     });
+    return this.botView(deposit);
+  }
+
+  /** Lo que ve el bot: sin los datos de la verificación (códigos internos) ni su id. */
+  private botView<
+    T extends {
+      conduitVerificationId?: unknown;
+      verificationStatus?: unknown;
+      verificationData?: unknown;
+    },
+  >(deposit: T) {
+    const {
+      conduitVerificationId: _id,
+      verificationStatus: _status,
+      verificationData: _data,
+      ...visible
+    } = deposit;
+    return visible;
   }
 }

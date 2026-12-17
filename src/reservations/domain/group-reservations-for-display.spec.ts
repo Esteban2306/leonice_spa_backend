@@ -38,6 +38,9 @@ function fakeDeposit(
     imageCloudinaryId: null,
     imageUrl: null,
     rejectionReason: null,
+    conduitVerificationId: null,
+    verificationStatus: null,
+    verificationData: null,
     ...overrides,
   };
 }

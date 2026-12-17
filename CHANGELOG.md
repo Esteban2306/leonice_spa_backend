@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- Comprobantes verificados: el comprobante que sube el bot guarda el veredicto de la verificación de imagen de Conduit (VERIFIED, NEEDS_REVIEW, UNVERIFIED, ABSENT o INVALID_PASSPORT) y los datos leídos (monto, fecha, cuenta, referencia, códigos de las reglas) en el depósito, para mostrarlos al revisarlo. El estado no cambia: sigue PENDIENTE hasta que el equipo lo apruebe. Un pasaporte ausente, con firma inválida, vencido o de otra conversación nunca rechaza el comprobante: se registra sin verificar. Un reintento con el mismo veredicto no duplica el depósito. Migración nueva (3 columnas opcionales y un índice único en `deposit_records`).
+- Se elimina `POST /reservations/:id/deposits/automatic`, que creaba el abono como CONFIRMADO sin veredicto y no usaba ninguna herramienta.
+- Nuevo script `pnpm run conduit:receipt-gate on|off` para exigir (o dejar de exigir) la verificación de imagen en la herramienta del comprobante, con `PROCEED_UNVERIFIED` si el análisis falla por motivos técnicos. Se niega a encender sin vínculo ACTIVE y sin un modelo activo.
 - La fecha de nacimiento de la clienta es opcional en el panel, la API de reservas y el bot. La de la persona para quien se reserva sigue siendo obligatoria.
 
 ## 0.1.0 - 2026-11-27

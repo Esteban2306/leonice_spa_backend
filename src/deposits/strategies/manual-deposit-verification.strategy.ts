@@ -25,6 +25,14 @@ export class ManualDepositVerificationStrategy implements DepositVerificationStr
         coverage: null,
         imageUrl: input.imageUrl,
         imageCloudinaryId: input.imageCloudinaryId,
+        // El veredicto solo informa a quien revisa: el estado sigue siendo PENDIENTE.
+        ...(input.verification && {
+          conduitVerificationId: input.verification.conduitVerificationId,
+          verificationStatus: input.verification.verificationStatus,
+          verificationData:
+            (input.verification
+              .verificationData as Prisma.InputJsonObject | null) ?? undefined,
+        }),
       },
       tx,
     );

@@ -3,7 +3,6 @@ import { Module } from '@nestjs/common';
 import { DepositsController } from './deposits.controller';
 import { DepositsRepository } from './repositories/deposits.repositories';
 import { ManualDepositVerificationStrategy } from './strategies/manual-deposit-verification.strategy';
-import { AutomaticDepositVerificationStrategy } from './strategies/automatic-deposit-verification.strategy';
 import { SubmitDepositProofOrchestrator } from './orchestrator/submit-deposit-proof.orchestrator';
 import { ApproveDepositOrchestrator } from './orchestrator/approve-deposit.orchestrator';
 import { RejectDepositOrchestrator } from './orchestrator/reject-deposit.orchestrator';
@@ -20,7 +19,6 @@ import { DepositCreditService } from 'src/reservations/service/deposit-credit.se
   providers: [
     DepositsRepository,
     ManualDepositVerificationStrategy,
-    AutomaticDepositVerificationStrategy,
     SubmitDepositProofOrchestrator,
     ApproveDepositOrchestrator,
     RejectDepositOrchestrator,

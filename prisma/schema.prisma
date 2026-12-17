@@ -332,6 +332,12 @@ model DepositRecord {
   rejectionReason        String?                   @map("rejection_reason")
   amount                 Decimal?                  @db.Decimal(10, 2)
   appliedToReservationId String?                   @map("applied_to_reservation_id")
+  /// Id del veredicto de Conduit con el que se registró; evita duplicar por reintentos.
+  conduitVerificationId  String?                   @unique @map("conduit_verification_id")
+  /// VERIFIED | NEEDS_REVIEW | UNVERIFIED | ABSENT | INVALID_PASSPORT
+  verificationStatus     String?                   @map("verification_status")
+  /// Veredicto, confianza, códigos de las reglas y datos leídos (monto, fecha, cuenta, referencia).
+  verificationData       Json?                     @map("verification_data")
   reservation            Reservation               @relation("DepositOfReservation", fields: [reservationId], references: [id])
   appliedToReservation   Reservation?              @relation("DepositAppliedToReservation", fields: [appliedToReservationId], references: [id])
   coveredReservations    Reservation[]             @relation("DepositCoversReservation")

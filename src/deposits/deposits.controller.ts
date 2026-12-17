@@ -18,7 +18,6 @@ import { Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator';
 import { SkipCsrf } from '../auth/decorators/skip-csrf.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { SubmitAutomaticDepositDto } from './dto/submit-automatic-deposit.dto';
 import { ApproveDepositDto } from './dto/approve-deposit.dto';
 import { RejectDepositDto } from './dto/reject-deposit.dto';
 import { SubmitDepositProofOrchestrator } from './orchestrator/submit-deposit-proof.orchestrator';
@@ -26,13 +25,9 @@ import { ApproveDepositOrchestrator } from './orchestrator/approve-deposit.orche
 import { RejectDepositOrchestrator } from './orchestrator/reject-deposit.orchestrator';
 import { DepositsRepository } from './repositories/deposits.repositories';
 import { ManualDepositVerificationStrategy } from './strategies/manual-deposit-verification.strategy';
-import { AutomaticDepositVerificationStrategy } from './strategies/automatic-deposit-verification.strategy';
 import { CloudinaryService } from 'src/infrastructure/cloudinary/cloudinary.service';
-import { ConduitTool } from '../conduit/decorators/conduit-tool.decorator';
-import { VerifiedPhone } from '../conduit/decorators/verified-phone.decorator';
 import { PhoneAttemptsInterceptor } from '../reservations/interceptors/phone-attempts.interceptor';
 import { SubmitDepositProofDto } from './dto/submit-deposit-proof.dto';
-import { assertValidImageDataUri } from './validators/assert-valid-image-data-uri';
 
 const IMAGE_UPLOAD_OPTIONS = {
   storage: memoryStorage(),
@@ -56,7 +51,6 @@ export class DepositsController {
     private readonly rejectOrchestrator: RejectDepositOrchestrator,
     private readonly depositsRepository: DepositsRepository,
     private readonly manualStrategy: ManualDepositVerificationStrategy,
-    private readonly automaticStrategy: AutomaticDepositVerificationStrategy,
     private readonly cloudinary: CloudinaryService,
   ) {}
 
@@ -83,29 +77,6 @@ export class DepositsController {
       reservationId,
       phone: dto.phone,
       fileBuffer: file.buffer,
-    });
-  }
-
-  @ConduitTool({ requiresVerifiedContact: true })
-  @Post('automatic')
-  async submitAutomaticProof(
-    @Param('id', ParseUUIDPipe) reservationId: string,
-    @Body() dto: SubmitAutomaticDepositDto,
-    @VerifiedPhone() phone: string,
-  ) {
-    assertValidImageDataUri(dto.imageBase64);
-    await this.submitOrchestrator.assertCanSubmit(reservationId, phone);
-    const uploaded = await this.cloudinary.uploadDepositProofFromBase64(
-      dto.imageBase64,
-      reservationId,
-    );
-
-    return this.submitOrchestrator.execute({
-      strategy: this.automaticStrategy,
-      reservationId,
-      phone,
-      coverage: dto.coverage,
-      preUploadedImage: uploaded,
     });
   }
 
