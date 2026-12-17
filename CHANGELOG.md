@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- El calendario del panel devuelve `paymentRecorded` por cita, para mostrar "Por cobrar" en una cita completada sin cobro.
 - Cierre automático de citas (interruptor `autoCompleteEnabled`, por defecto `false`): una cita con check-in (CITA_EN_CURSO) se completa sola 30 minutos después de su hora de fin. Solo cambia el estado y avisa `reservation.completed`; no registra cobro. Terminar a mano sigue igual, y si la cita ya estaba completada sin cobro, "terminar" registra solo el cobro (sin repetir el cierre). Una cita sin check-in sigue pasando a no-show como antes.
 - Resumen del panel: `pendingReservations` ahora cuenta las citas de hoy aún por atender, y `dailyEarnings` suma solo las completadas que ya tienen cobro.
 - Citas sin aprobación de abono (interruptor `depositApprovalRequired` en los ajustes del negocio, por defecto `true` = flujo anterior). Con el interruptor en `false`, la cita nace CONFIRMADA, el aviso se da al agendar (sin la plantilla duplicada de "cita aceptada") y el texto que ve la clienta dice "Queda agendada. Para asegurarla, envía el abono." El comprobante se sigue recibiendo por el bot y queda como dato de consulta. Migración nueva con dos columnas booleanas con valores por defecto que conservan el comportamiento actual (`depositApprovalRequired` y `autoCompleteEnabled`).

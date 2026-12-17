@@ -69,6 +69,7 @@ export const APPOINTMENT_SELECT = {
   treatment: assessedTreatment,
   category: namedCategory,
   deposit: latestDeposit,
+  payment: { select: { id: true } },
 } satisfies Prisma.ReservationSelect;
 
 export const GROUPED_APPOINTMENT_SELECT = {

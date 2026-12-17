@@ -47,6 +47,7 @@ export class AdminCalendarService {
         cancellationSource: reservation.cancellationSource,
         cancellationReason: reservation.cancellationReason,
         cancelledAt: reservation.cancelledAt,
+        paymentRecorded: reservation.payment !== null,
         isProofUnderReview: isProofUnderReview(
           reservation.status,
           reservation.deposit,
