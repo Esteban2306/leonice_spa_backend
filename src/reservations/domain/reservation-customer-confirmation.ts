@@ -39,7 +39,7 @@ function statusSentence(
       return ' Queda confirmada.';
     case ReservationStatus.PENDIENTE_DEPOSITO:
       return limits
-        ? ` Queda pendiente del abono: tu horario queda apartado ${limits.slotHoldHours} horas y tienes ${limits.pendingCancelHours} horas para enviar el comprobante; si no llega, la cita se cancela.`
+        ? ` Queda pendiente del abono: tu horario queda apartado ${limits.slotHoldHours} horas y tienes ${limits.pendingCancelHours} horas para enviar el comprobante; si no llega a tiempo, la cita no se confirma.`
         : ' Queda pendiente del abono para quedar confirmada.';
     case ReservationStatus.PENDIENTE_VALORACION:
       return ' Queda pendiente de la valoración.';

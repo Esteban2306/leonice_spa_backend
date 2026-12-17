@@ -101,18 +101,37 @@ describe('payload del hook business.info.updated', () => {
 });
 
 describe('BusinessSettingsService.update', () => {
-  it('guarda y avisa que la información del negocio cambió', async () => {
-    const saved = { id: 'default', ...SETTINGS };
-    const upsert = jest.fn().mockResolvedValue(saved);
+  const build = (options: {
+    previous?: { slotHoldEnabled: boolean } | null;
+    upsert?: jest.Mock;
+  }) => {
+    const upsert =
+      options.upsert ??
+      jest.fn().mockResolvedValue({ id: 'default', ...SETTINGS });
+    const updateMany = jest.fn().mockResolvedValue({ count: 0 });
+    const tx = {
+      businessSettings: {
+        findUnique: jest.fn().mockResolvedValue(options.previous ?? null),
+        upsert,
+      },
+      reservation: { updateMany },
+    };
     const publish = jest.fn();
     const service = new BusinessSettingsService(
-      { client: { businessSettings: { upsert } } } as unknown as PrismaService,
+      {
+        client: { $transaction: (fn: (t: unknown) => unknown) => fn(tx) },
+      } as unknown as PrismaService,
       { publish } as never,
     );
+    return { service, upsert, updateMany, publish };
+  };
 
-    await expect(service.update({ address: 'Nueva' }, 'u1')).resolves.toBe(
-      saved,
-    );
+  it('guarda y avisa que la información del negocio cambió', async () => {
+    const { service, upsert, publish } = build({});
+    await expect(service.update({ address: 'Nueva' }, 'u1')).resolves.toEqual({
+      id: 'default',
+      ...SETTINGS,
+    });
     expect(upsert).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(EVENT_TYPES.BUSINESS_INFO_CHANGED, {
       source: 'settings',
@@ -120,19 +139,42 @@ describe('BusinessSettingsService.update', () => {
   });
 
   it('si guardar falla no avisa', async () => {
-    const publish = jest.fn();
-    const service = new BusinessSettingsService(
-      {
-        client: {
-          businessSettings: {
-            upsert: jest.fn().mockRejectedValue(new Error('db')),
-          },
-        },
-      } as unknown as PrismaService,
-      { publish } as never,
-    );
+    const { service, publish } = build({
+      upsert: jest.fn().mockRejectedValue(new Error('db')),
+    });
     await expect(service.update({ address: 'x' })).rejects.toThrow('db');
     expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('al apagar el cupo con tiempo, las pendientes con reloj vuelven a ocupar sin plazo', async () => {
+    const { service, updateMany } = build({
+      previous: { slotHoldEnabled: true },
+    });
+    await service.update({ slotHoldEnabled: false });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        status: 'PENDIENTE_DEPOSITO',
+        depositClockStartedAt: { not: null },
+      },
+      data: {
+        depositExpiresAt: null,
+        depositClockStartedAt: null,
+        slotHeldUntil: null,
+      },
+    });
+  });
+
+  it('solo al pasar de encendido a apagado: cualquier otro guardado no toca las citas', async () => {
+    for (const [previous, dto] of [
+      [{ slotHoldEnabled: false }, { slotHoldEnabled: false }],
+      [null, { slotHoldEnabled: false }],
+      [{ slotHoldEnabled: true }, { address: 'x' }],
+      [{ slotHoldEnabled: false }, { slotHoldEnabled: true }],
+    ] as const) {
+      const { service, updateMany } = build({ previous });
+      await service.update(dto);
+      expect(updateMany).not.toHaveBeenCalled();
+    }
   });
 });
 
@@ -282,7 +324,7 @@ describe('regla de tiempo del anticipo', () => {
     );
     expect(info.depositDeadline).toContain('12 horas');
     expect(info.depositDeadline).toContain('36 horas');
-    expect(info.depositDeadline).toContain('se cancela');
+    expect(info.depositDeadline).toContain('no se confirma');
     expect(info.depositPolicy).toContain('El anticipo no es reembolsable.');
     expect(info.depositPolicy).toContain('se libera');
   });

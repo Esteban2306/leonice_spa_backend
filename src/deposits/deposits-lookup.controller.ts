@@ -145,7 +145,13 @@ export class DepositsLookupController {
       const existing = await this.submitOrchestrator.findByVerificationId(
         verification.conduitVerificationId,
       );
-      if (existing) return this.botView(existing);
+      if (existing) {
+        return this.botView({
+          ...existing,
+          autoConfirmedReservationIds:
+            await this.submitOrchestrator.confirmedReservationIdsOf(existing),
+        });
+      }
     }
 
     const reservationId =

@@ -45,6 +45,24 @@ export class SubmitDepositProofOrchestrator {
     });
   }
 
+  /** Reservas ya confirmadas con este comprobante (para el reintento de la herramienta). */
+  async confirmedReservationIdsOf(deposit: {
+    status: DepositStatus;
+    imageCloudinaryId: string | null;
+    reservationId: string;
+  }): Promise<string[]> {
+    if (deposit.status !== DepositStatus.CONFIRMADO) return [];
+    if (!deposit.imageCloudinaryId) return [deposit.reservationId];
+    const rows = await this.prisma.client.depositRecord.findMany({
+      where: {
+        imageCloudinaryId: deposit.imageCloudinaryId,
+        status: DepositStatus.CONFIRMADO,
+      },
+      select: { reservationId: true },
+    });
+    return rows.map((r) => r.reservationId);
+  }
+
   async assertCanSubmit(reservationId: string, phone: string) {
     const reservation =
       await this.reservationRepository.findByIdWithClientPhone(reservationId);

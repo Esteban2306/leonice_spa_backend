@@ -57,6 +57,7 @@ const buildFixture = (options: FixtureOptions) => {
     afterConfirmed: [] as string[],
     copies: [] as Array<{ reservationId: string; amount: number }>,
     roomChecks: [] as string[],
+    order: [] as string[],
   };
   const credit = new Set(options.creditCovered ?? []);
 
@@ -114,6 +115,7 @@ const buildFixture = (options: FixtureOptions) => {
   const confirmDeposit = {
     confirmStatus: (id: string) => {
       calls.confirmed.push(id);
+      calls.order.push(`confirm:${id}`);
       return Promise.resolve(reservation(id, ReservationStatus.CONFIRMADA));
     },
     afterConfirmed: (r: Reservation) => {
@@ -130,6 +132,7 @@ const buildFixture = (options: FixtureOptions) => {
   const ghostSlot = {
     hasRoom: (_tx: unknown, r: { id: string }) => {
       calls.roomChecks.push(r.id);
+      calls.order.push(`room:${r.id}`);
       return Promise.resolve(!noRoom.has(r.id));
     },
     assertHasRoom: (_tx: unknown, r: { id: string }) => {
@@ -498,5 +501,26 @@ describe('ApproveDepositOrchestrator - abono compartido y fantasmas', () => {
     await forced.orchestrator.execute(command({ amount: 35, force: true }));
     expect(forced.calls.confirmed).toEqual(['a']);
     expect(forced.calls.roomChecks).toEqual([]);
+  });
+
+  it('confirma cada cita antes de revisar el cupo de la siguiente (dos fantasmas no se pisan)', async () => {
+    const { orchestrator, calls } = buildFixture({
+      anchor: other('a', 20),
+      pending: [other('b', 22), other('c', 23)],
+      latestByReservation: { a: proof('dep-a') },
+    });
+    await orchestrator.executeTransfer({
+      reservationId: 'a',
+      amount: 105,
+      minimum: 35,
+    });
+    expect(calls.order).toEqual([
+      'room:a',
+      'confirm:a',
+      'room:b',
+      'confirm:b',
+      'room:c',
+      'confirm:c',
+    ]);
   });
 });

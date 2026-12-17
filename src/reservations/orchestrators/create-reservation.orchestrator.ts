@@ -331,7 +331,7 @@ export class CreateReservationOrchestrator {
         status: reservations[0].status,
         dependentName: dependent?.name,
         depositLimits:
-          reservations[0].depositExpiresAt && slotHold.enabled
+          reservations[0].slotHeldUntil && slotHold.enabled
             ? {
                 slotHoldHours: slotHold.slotHoldHours,
                 pendingCancelHours: slotHold.pendingCancelHours,

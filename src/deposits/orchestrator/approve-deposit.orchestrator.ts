@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   DepositCoverage,
   DepositRecord,
@@ -44,8 +44,13 @@ export interface ApproveDepositResult {
   depositId: string | null;
 }
 
+/** Varias citas, cada una con revisión de cupo y abono propio: más margen que el predeterminado. */
+const TRANSFER_TRANSACTION = { timeout: 15_000, maxWait: 5_000 } as const;
+
 @Injectable()
 export class ApproveDepositOrchestrator {
+  private readonly logger = new Logger(ApproveDepositOrchestrator.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly repository: DepositsRepository,
@@ -235,16 +240,26 @@ export class ApproveDepositOrchestrator {
         0,
       );
       const selected: Reservation[][] = [];
+      const confirmed: Reservation[] = [];
       for (const [index, unit] of units.entries()) {
         if (selected.length === slots) break;
         const room = await this.unitHasRoom(tx, unit, now);
-        if (room) {
-          selected.push(unit);
-        } else if (index === 0) {
-          // El comprobante es de esta cita: sin cupo, lo revisa una persona.
-          throw new AppException('RESERVATION_SLOT_TAKEN', {
-            details: { reservationId: anchor.id },
-          });
+        if (!room) {
+          if (index === 0) {
+            // El comprobante es de esta cita: sin cupo, lo revisa una persona.
+            throw new AppException('RESERVATION_SLOT_TAKEN', {
+              details: { reservationId: anchor.id },
+            });
+          }
+          continue;
+        }
+        selected.push(unit);
+        // Se confirma ya, dentro de la transacción: así el cupo de esta cita
+        // cuenta al revisar la siguiente y dos fantasmas no se pisan.
+        for (const member of unit) {
+          confirmed.push(
+            await this.confirmDepositOrchestrator.confirmStatus(member.id, tx),
+          );
         }
       }
       const amounts = allocateTransfer(
@@ -256,7 +271,6 @@ export class ApproveDepositOrchestrator {
         throw new AppException('DEPOSIT_AMOUNT_REQUIRED');
       }
 
-      const confirmed: Reservation[] = [];
       let anchorDepositId = '';
       for (const [index, unit] of selected.entries()) {
         const payer = unit[0];
@@ -292,17 +306,19 @@ export class ApproveDepositOrchestrator {
           depositId,
           tx,
         );
-        for (const member of unit) {
-          confirmed.push(
-            await this.confirmDepositOrchestrator.confirmStatus(member.id, tx),
-          );
-        }
       }
       return { confirmed, depositId: anchorDepositId };
-    });
+    }, TRANSFER_TRANSACTION);
 
+    // Ya están confirmadas: si un aviso posterior falla, no deshace nada.
     for (const reservation of outcome.confirmed) {
-      await this.confirmDepositOrchestrator.afterConfirmed(reservation);
+      try {
+        await this.confirmDepositOrchestrator.afterConfirmed(reservation);
+      } catch (error) {
+        this.logger.error(
+          `Reserva ${reservation.id} confirmada, pero falló su aviso posterior: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     }
     return {
       approvedReservationIds: outcome.confirmed.map((r) => r.id),

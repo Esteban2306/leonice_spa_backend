@@ -60,23 +60,33 @@ export class BusinessSettingsService {
 
   async update(dto: UpdateBusinessSettingsDto, userId?: string) {
     const data = { ...dto, updatedByUserId: userId ?? null };
-    const saved = await this.prisma.client.businessSettings.upsert({
-      where: { id: SETTINGS_ID },
-      create: { id: SETTINGS_ID, ...data },
-      update: data,
-    });
-    if (dto.slotHoldEnabled === false) {
-      // Al apagar el cupo con tiempo, las citas pendientes vuelven a ocupar su
-      // cupo sin plazo, como antes (los trabajos en cola ya no las cancelan).
-      await this.prisma.client.reservation.updateMany({
-        where: { status: ReservationStatus.PENDIENTE_DEPOSITO },
-        data: {
-          depositExpiresAt: null,
-          depositClockStartedAt: null,
-          slotHeldUntil: null,
-        },
+    const saved = await this.prisma.client.$transaction(async (tx) => {
+      const previous = await tx.businessSettings.findUnique({
+        where: { id: SETTINGS_ID },
+        select: { slotHoldEnabled: true },
       });
-    }
+      const row = await tx.businessSettings.upsert({
+        where: { id: SETTINGS_ID },
+        create: { id: SETTINGS_ID, ...data },
+        update: data,
+      });
+      if (previous?.slotHoldEnabled && dto.slotHoldEnabled === false) {
+        // Al apagar el cupo con tiempo, las pendientes que tenían reloj vuelven
+        // a ocupar su cupo sin plazo, como antes. Las que no tenían reloj no se tocan.
+        await tx.reservation.updateMany({
+          where: {
+            status: ReservationStatus.PENDIENTE_DEPOSITO,
+            depositClockStartedAt: { not: null },
+          },
+          data: {
+            depositExpiresAt: null,
+            depositClockStartedAt: null,
+            slotHeldUntil: null,
+          },
+        });
+      }
+      return row;
+    });
     this.eventBus.publish(EVENT_TYPES.BUSINESS_INFO_CHANGED, {
       source: 'settings',
     });
