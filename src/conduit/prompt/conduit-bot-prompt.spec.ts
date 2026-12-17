@@ -217,7 +217,7 @@ describe('prompt del asistente de Leonice', () => {
     );
     expect(date).toMatchObject({
       op: 'within_days',
-      ref: { literal: 2 },
+      ref: { literal: 3 },
       onFail: 'INVALID',
     });
   });
