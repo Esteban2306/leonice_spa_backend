@@ -82,7 +82,7 @@ describe('SubmitDepositProofOrchestrator - aprobación automática', () => {
       expect.objectContaining({
         reservationId: 'res-1',
         adminUserId: null,
-        amount: 35000,
+        amount: 35,
       }),
     );
     expect(eventBus.publish).not.toHaveBeenCalled();

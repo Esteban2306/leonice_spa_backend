@@ -21,6 +21,7 @@ import { AppException } from 'src/common/errors/app.exception';
 import { EventBusService } from 'src/common/events/event.service';
 import { EVENT_TYPES } from 'src/common/events/constants/event.types';
 import { readDepositApprovalRequired } from 'src/reservations/service/reservation-flow-settings';
+import { priceUnitsOf } from 'src/common/money/price-units';
 import { evaluateReceiptAutoApproval } from '../domain/receipt-auto-approval';
 import { ApproveDepositOrchestrator } from './approve-deposit.orchestrator';
 
@@ -212,7 +213,8 @@ export class SubmitDepositProofOrchestrator {
         reservationId: params.reservationId,
         adminUserId: null,
         coverage: DepositCoverage.ANTICIPO,
-        amount: decision.amount,
+        // El abono se guarda en miles de COP, como lo envía el panel.
+        amount: priceUnitsOf(decision.amount),
       });
       return true;
     } catch (error) {
