@@ -1,14 +1,13 @@
 import { ReservationStatus } from '@prisma/client';
 
 /**
- * Estado con el que nace una cita. Sin aprobación de abono (o con una clienta
- * exenta) la cita nace confirmada; el comprobante queda como dato de consulta.
+ * Estado con el que nace una cita. Sin abono (clienta exenta o cita creada por
+ * el equipo desde el panel) nace confirmada; el resto espera un abono válido.
  */
 export function resolveInitialStatus(input: {
   withoutDeposit: boolean;
-  approvalRequired: boolean;
 }): ReservationStatus {
-  return input.withoutDeposit || !input.approvalRequired
+  return input.withoutDeposit
     ? ReservationStatus.CONFIRMADA
     : ReservationStatus.PENDIENTE_DEPOSITO;
 }

@@ -108,8 +108,6 @@ export interface EventPayloadMap {
     scheduledStart: Date;
     comboGroupId?: string | null;
     withoutDeposit?: boolean;
-    /** La cita nació confirmada (sin aprobación de abono): el aviso ya se dio al agendar. */
-    confirmedAtBooking?: boolean;
   };
 
   [EVENT_TYPES.DEPOSIT_SUBMITTED_FOR_REVIEW]: {

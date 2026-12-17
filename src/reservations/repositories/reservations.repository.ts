@@ -330,30 +330,6 @@ export class ReservationsRepository {
     return rows.map((r) => r.id);
   }
 
-  /** Citas confirmadas del día sin abono propio, sin crédito y sin otro abono que las cubra. */
-  async findConfirmedWithoutDepositIds(
-    clientId: string,
-    dayStart: Date,
-    dayEnd: Date,
-    excludeReservationId: string,
-    client: PrismaClientOrTx = this.prisma.client,
-  ): Promise<string[]> {
-    const rows = await client.reservation.findMany({
-      where: {
-        clientId,
-        status: ReservationStatus.CONFIRMADA,
-        scheduledStart: { gte: dayStart, lt: dayEnd },
-        id: { not: excludeReservationId },
-        coveredByDepositId: null,
-        deposit: { none: { status: DepositStatus.CONFIRMADO } },
-        appliedDeposits: { none: {} },
-      },
-      select: { id: true },
-      orderBy: SCHEDULE_ORDER,
-    });
-    return rows.map((r) => r.id);
-  }
-
   async setCoveredByDeposit(
     reservationIds: readonly string[],
     depositId: string,

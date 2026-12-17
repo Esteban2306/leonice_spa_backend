@@ -18,7 +18,8 @@ import type { ApproveScope } from '../dto/approve-deposit.dto';
 
 export interface ApproveDepositCommand {
   reservationId: string;
-  adminUserId: string;
+  /** Nulo cuando la aprobación la hace el sistema por un comprobante válido. */
+  adminUserId: string | null;
   coverage: DepositCoverage;
   amount?: number;
   scope?: ApproveScope;
@@ -144,54 +145,19 @@ export class ApproveDepositOrchestrator {
     }
 
     const amount = this.requireAmount(command.amount);
-    await this.prisma.client.$transaction(async (tx) => {
-      const applied = await this.repository.markConfirmedIfPending(
-        latest.id,
-        command.adminUserId,
-        command.coverage,
-        amount,
-        tx,
-      );
-      if (!applied) {
-        throw new AppException('DEPOSIT_CONCURRENT_CHANGE', {
-          details: { depositId: latest.id },
-        });
-      }
-      await this.coverSameDayConfirmed(reservation, latest.id, command, tx);
-    });
+    const applied = await this.repository.markConfirmedIfPending(
+      latest.id,
+      command.adminUserId,
+      command.coverage,
+      amount,
+    );
+    if (!applied) {
+      throw new AppException('DEPOSIT_CONCURRENT_CHANGE', {
+        details: { depositId: latest.id },
+      });
+    }
 
     return { approvedReservationIds: [], depositId: latest.id };
-  }
-
-  /**
-   * Con citas que nacen confirmadas, un solo abono puede cubrir varias citas
-   * del mismo día: las otras quedan cubiertas por él, igual que al aprobar un
-   * grupo, para que al cobrar no se pida el abono de nuevo. Las que ya tienen
-   * su propio abono o un crédito aplicado no se tocan.
-   */
-  private async coverSameDayConfirmed(
-    anchor: Reservation,
-    depositId: string,
-    command: ApproveDepositCommand,
-    tx: Prisma.TransactionClient,
-  ): Promise<void> {
-    if ((command.scope ?? 'GROUP') === 'SINGLE') return;
-    if (anchor.status !== ReservationStatus.CONFIRMADA) return;
-    const { dayStart, dayEnd } = getDayBoundaries(anchor.scheduledStart);
-    const siblings =
-      await this.reservationsRepository.findConfirmedWithoutDepositIds(
-        anchor.clientId,
-        dayStart,
-        dayEnd,
-        anchor.id,
-        tx,
-      );
-    if (siblings.length === 0) return;
-    await this.reservationsRepository.setCoveredByDeposit(
-      siblings,
-      depositId,
-      tx,
-    );
   }
 
   private findGroup(anchor: Reservation) {

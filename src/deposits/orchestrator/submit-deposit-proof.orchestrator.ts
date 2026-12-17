@@ -11,13 +11,18 @@ import { ConfirmDepositOrchestrator } from 'src/reservations/orchestrators/confi
 import { ReservationsRepository } from 'src/reservations/repositories/reservations.repository';
 import { SubmitParams } from '../types/deposits.types';
 import { normalizePhone } from 'src/clients/utils/normalize-phone.util';
-import { DepositStatus, ReservationStatus } from '@prisma/client';
+import {
+  DepositCoverage,
+  DepositStatus,
+  ReservationStatus,
+} from '@prisma/client';
 import { DomainException } from 'src/common/exceptions/domain.exception';
 import { AppException } from 'src/common/errors/app.exception';
 import { EventBusService } from 'src/common/events/event.service';
-import { acceptsProofByStatus } from 'src/reservations/domain/awaiting-deposit';
-import { readDepositApprovalRequired } from 'src/reservations/service/reservation-flow-settings';
 import { EVENT_TYPES } from 'src/common/events/constants/event.types';
+import { readDepositApprovalRequired } from 'src/reservations/service/reservation-flow-settings';
+import { evaluateReceiptAutoApproval } from '../domain/receipt-auto-approval';
+import { ApproveDepositOrchestrator } from './approve-deposit.orchestrator';
 
 export const SUPERSEDED_PROOF_REASON =
   'Reemplazado por un comprobante más reciente';
@@ -33,6 +38,7 @@ export class SubmitDepositProofOrchestrator {
     private readonly cloudinary: CloudinaryService,
     private readonly confirmDepositOrchestrator: ConfirmDepositOrchestrator,
     private readonly eventBus: EventBusService,
+    private readonly approveDeposit: ApproveDepositOrchestrator,
   ) {}
 
   /** Si este veredicto de Conduit ya se registró (reintento de la herramienta), devuelve ese depósito. */
@@ -53,12 +59,7 @@ export class SubmitDepositProofOrchestrator {
         'No se pudo verificar la propiedad de esta reserva',
       );
     }
-    if (
-      !acceptsProofByStatus(
-        reservation,
-        await readDepositApprovalRequired(this.prisma),
-      )
-    ) {
+    if (reservation.status !== ReservationStatus.PENDIENTE_DEPOSITO) {
       throw new DomainException(
         `Esta reserva no está esperando un depósito (estado actual: ${reservation.status})`,
       );
@@ -124,22 +125,11 @@ export class SubmitDepositProofOrchestrator {
     params: SubmitParams,
     uploaded: { url: string; publicId: string } | undefined,
   ) {
-    const approvalRequired = await readDepositApprovalRequired(this.prisma);
     return this.prisma.client.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<
-        { status: ReservationStatus; scheduledStart: Date }[]
-      >`
-        SELECT status, scheduled_start AS "scheduledStart" FROM reservations WHERE id = ${params.reservationId} FOR UPDATE`;
+      const locked = await tx.$queryRaw<{ status: ReservationStatus }[]>`
+        SELECT status FROM reservations WHERE id = ${params.reservationId} FOR UPDATE`;
       const currentStatus = locked[0]?.status;
-      if (
-        !acceptsProofByStatus(
-          {
-            status: currentStatus,
-            scheduledStart: locked[0]?.scheduledStart,
-          },
-          approvalRequired,
-        )
-      ) {
+      if (currentStatus !== ReservationStatus.PENDIENTE_DEPOSITO) {
         throw new DomainException(
           `Esta reserva no está esperando un depósito (estado actual: ${currentStatus ?? 'desconocido'})`,
         );
@@ -166,18 +156,13 @@ export class SubmitDepositProofOrchestrator {
 
   private async afterRecorded(
     params: SubmitParams,
-    reservation: {
-      status: ReservationStatus;
-      clientId: string;
-      client: { phone: string };
-    },
+    reservation: { clientId: string; client: { phone: string } },
     deposit: { id: string; status: DepositStatus; imageUrl: string | null },
   ) {
-    if (
-      deposit.status === DepositStatus.CONFIRMADO &&
-      reservation.status === ReservationStatus.PENDIENTE_DEPOSITO
-    ) {
+    if (deposit.status === DepositStatus.CONFIRMADO) {
       await this.confirmDepositOrchestrator.execute(params.reservationId);
+    } else if (await this.tryAutoApprove(params, deposit)) {
+      return;
     } else {
       this.eventBus.publish(EVENT_TYPES.DEPOSIT_SUBMITTED_FOR_REVIEW, {
         depositId: deposit.id,
@@ -186,6 +171,56 @@ export class SubmitDepositProofOrchestrator {
         clientPhone: reservation.client.phone,
         imageUrl: deposit.imageUrl ?? '',
       });
+    }
+  }
+
+  /**
+   * Con la aprobación manual apagada, un comprobante verificado que pasa los
+   * filtros (monto mínimo, máximo 3 días y cuenta correcta) confirma la cita
+   * solo. Si no pasa, o algo falla, queda pendiente de revisión como siempre.
+   */
+  private async tryAutoApprove(
+    params: SubmitParams,
+    deposit: { id: string; status: DepositStatus },
+  ): Promise<boolean> {
+    if (!params.verification || deposit.status !== DepositStatus.PENDIENTE) {
+      return false;
+    }
+    try {
+      if (await readDepositApprovalRequired(this.prisma)) return false;
+      const settings = await this.prisma.client.businessSettings.findUnique({
+        where: { id: 'default' },
+        select: { depositAmount: true, depositInstructions: true },
+      });
+      const decision = evaluateReceiptAutoApproval({
+        verificationStatus: params.verification.verificationStatus,
+        verificationData: params.verification.verificationData,
+        minimumCop:
+          settings?.depositAmount != null
+            ? settings.depositAmount * 1000
+            : null,
+        instructions: settings?.depositInstructions ?? null,
+        now: new Date(),
+      });
+      if (!decision.approved) {
+        this.logger.log(
+          `Comprobante de la reserva ${params.reservationId} queda en revisión: ${decision.failures.join(', ')}`,
+        );
+        return false;
+      }
+      await this.approveDeposit.execute({
+        reservationId: params.reservationId,
+        adminUserId: null,
+        coverage: DepositCoverage.ANTICIPO,
+        amount: decision.amount,
+      });
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `No se pudo aprobar sola la reserva ${params.reservationId}; queda en revisión`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      return false;
     }
   }
 }

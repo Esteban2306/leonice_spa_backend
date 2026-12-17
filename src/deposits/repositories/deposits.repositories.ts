@@ -155,7 +155,7 @@ export class DepositsRepository {
 
   createConfirmedWithoutProof(
     reservationId: string,
-    adminUserId: string,
+    adminUserId: string | null,
     coverage: DepositCoverage,
     amount: number,
     client: PrismaClientOrTx = this.prisma.client,
@@ -175,7 +175,7 @@ export class DepositsRepository {
 
   async markConfirmedIfPending(
     id: string,
-    adminUserId: string,
+    adminUserId: string | null,
     coverage: DepositCoverage,
     amount: number,
     client: PrismaClientOrTx = this.prisma.client,

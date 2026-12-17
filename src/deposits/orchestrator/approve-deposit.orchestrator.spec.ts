@@ -79,17 +79,6 @@ const buildFixture = (options: FixtureOptions) => {
     findById: () => Promise.resolve(options.anchor),
     findByClientAndDayWithStatus: () =>
       Promise.resolve(options.group ?? [options.anchor]),
-    findConfirmedWithoutDepositIds: (
-      _clientId: string,
-      _start: Date,
-      _end: Date,
-      exclude: string,
-    ) =>
-      Promise.resolve(
-        (options.group ?? [options.anchor])
-          .filter((r) => r.id !== exclude)
-          .map((r) => r.id),
-      ),
     setCoveredByDeposit: (ids: readonly string[], depositId: string) => {
       calls.covered.push({ ids, depositId });
       return Promise.resolve();
@@ -282,36 +271,6 @@ describe('ApproveDepositOrchestrator', () => {
         expect(calls.afterConfirmed).toEqual([]);
       },
     );
-
-    it('confirmada: un abono confirmado cubre las otras citas confirmadas del día', async () => {
-      const { orchestrator, calls } = buildFixture({
-        anchor: reservation('a', ReservationStatus.CONFIRMADA),
-        group: [
-          reservation('a', ReservationStatus.CONFIRMADA),
-          reservation('b', ReservationStatus.CONFIRMADA),
-        ],
-        latestByReservation: { a: deposit('d1', 'PENDIENTE') },
-      });
-
-      await orchestrator.execute(command({ amount: 35 }));
-
-      expect(calls.covered).toEqual([{ ids: ['b'], depositId: 'd1' }]);
-    });
-
-    it('confirmada con SINGLE: no cubre las demás', async () => {
-      const { orchestrator, calls } = buildFixture({
-        anchor: reservation('a', ReservationStatus.CONFIRMADA),
-        group: [
-          reservation('a', ReservationStatus.CONFIRMADA),
-          reservation('b', ReservationStatus.CONFIRMADA),
-        ],
-        latestByReservation: { a: deposit('d1', 'PENDIENTE') },
-      });
-
-      await orchestrator.execute(command({ amount: 35, scope: 'SINGLE' }));
-
-      expect(calls.covered).toEqual([]);
-    });
 
     it('sin comprobante pendiente → DEPOSIT_NOT_PENDING', async () => {
       const { orchestrator } = buildFixture({

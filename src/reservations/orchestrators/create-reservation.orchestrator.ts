@@ -49,6 +49,8 @@ import { readDepositApprovalRequired } from '../service/reservation-flow-setting
 
 export interface CreateReservationOptions extends ResolveClientOptions {
   priceOverrides?: ReadonlyMap<string, number>;
+  /** La reserva la crea el equipo desde el panel: ya pasó por un filtro humano. */
+  createdByPanel?: boolean;
 }
 
 export interface CreateReservationResult {
@@ -138,13 +140,13 @@ export class CreateReservationOrchestrator {
     const draftSegments = scheduleComboTreatments(timingInputs, requestedStart);
     const comboGroupId = draftSegments.length > 1 ? randomUUID() : null;
 
-    const withoutDeposit = options.trustedIdentity && client.depositExempt;
     const approvalRequired = await readDepositApprovalRequired(this.prisma);
-    const initialStatus = resolveInitialStatus({
-      withoutDeposit,
-      approvalRequired,
-    });
-    const confirmedAtBooking = !withoutDeposit && !approvalRequired;
+    // Sin abono ni comprobante: clienta exenta, o cita creada por el equipo
+    // desde el panel cuando el flujo sin aprobación manual está activo.
+    const withoutDeposit =
+      (options.trustedIdentity && client.depositExempt) ||
+      (options.createdByPanel === true && !approvalRequired);
+    const initialStatus = resolveInitialStatus({ withoutDeposit });
     const categoryIds = [...new Set(treatments.map((t) => t.categoryId))];
     const { dayStart, dayEnd } = getDayBoundaries(requestedStart);
 
@@ -257,12 +259,9 @@ export class CreateReservationOrchestrator {
       });
 
       if (reservation.status === ReservationStatus.CONFIRMADA) {
-        await this.confirmDeposit.afterConfirmed(
-          reservation,
-          confirmedAtBooking
-            ? { confirmedAtBooking: true }
-            : { withoutDeposit: true },
-        );
+        await this.confirmDeposit.afterConfirmed(reservation, {
+          withoutDeposit: true,
+        });
       }
 
       if (draft.needsHairProfile) {
@@ -284,7 +283,6 @@ export class CreateReservationOrchestrator {
         segments: resolvedSegments,
         status: reservations[0].status,
         dependentName: dependent?.name,
-        depositDue: confirmedAtBooking && creditAppliedIds.length === 0,
       }),
       creditAppliedReservationIds: creditAppliedIds,
     };

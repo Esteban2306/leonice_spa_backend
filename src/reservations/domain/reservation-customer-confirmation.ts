@@ -25,12 +25,10 @@ const end = (text: string): string => (text.endsWith('.') ? text : `${text}.`);
 const firstName = (name: string): string =>
   name.trim().split(/\s+/)[0] ?? name.trim();
 
-function statusSentence(status: ReservationStatus, depositDue = false): string {
+function statusSentence(status: ReservationStatus): string {
   switch (status) {
     case ReservationStatus.CONFIRMADA:
-      return depositDue
-        ? ' Queda agendada. Para asegurarla, envía el abono.'
-        : ' Queda confirmada.';
+      return ' Queda confirmada.';
     case ReservationStatus.PENDIENTE_DEPOSITO:
       return ' Queda pendiente del abono para quedar confirmada.';
     case ReservationStatus.PENDIENTE_VALORACION:
@@ -52,10 +50,8 @@ export function buildCustomerConfirmation(input: {
   segments: BookedSegmentSummary[];
   status: ReservationStatus;
   dependentName?: string | null;
-  /** Cita confirmada al agendar que todavía no tiene abono. */
-  depositDue?: boolean;
 }): string {
-  const { segments, status, dependentName, depositDue } = input;
+  const { segments, status, dependentName } = input;
   const first = segments[0];
   const when = `el ${formatLocalDate(first.scheduledStart)} a las ${formatLocalTime(first.scheduledStart)}`;
 
@@ -64,7 +60,7 @@ export function buildCustomerConfirmation(input: {
     const body = end(
       first.wasAdjusted ? `${base} (${first.adjustmentReason})` : base,
     );
-    return `${body}${statusSentence(status, depositDue)}`;
+    return `${body}${statusSentence(status)}`;
   }
 
   const start = first.scheduledStart.getTime();
@@ -73,14 +69,14 @@ export function buildCustomerConfirmation(input: {
       (s) =>
         `${s.treatmentName} (hasta las ${formatLocalTime(s.scheduledEnd)})`,
     );
-    return `${owner('combo', dependentName)} quedó para ${when}, con los servicios al mismo tiempo: ${parts.join(' y ')}.${statusSentence(status, depositDue)}`;
+    return `${owner('combo', dependentName)} quedó para ${when}, con los servicios al mismo tiempo: ${parts.join(' y ')}.${statusSentence(status)}`;
   }
 
   const parts = segments.map(
     (s) =>
       `${s.treatmentName} de ${formatLocalTime(s.scheduledStart)} a ${formatLocalTime(s.scheduledEnd)}`,
   );
-  return `${end(`${owner('cita', dependentName)} quedó organizada así el ${formatLocalDate(first.scheduledStart)}: ${parts.join(', ')}`)}${statusSentence(status, depositDue)}`;
+  return `${end(`${owner('cita', dependentName)} quedó organizada así el ${formatLocalDate(first.scheduledStart)}: ${parts.join(', ')}`)}${statusSentence(status)}`;
 }
 
 /** Reagendar: no hay nombre de tratamiento a mano; se confirma el nuevo horario. */

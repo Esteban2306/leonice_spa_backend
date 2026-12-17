@@ -11,18 +11,9 @@ const reservation = (id: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-function build(
-  pending: unknown[],
-  released: unknown = null,
-  approvalRequired = true,
-) {
+function build(pending: unknown[], released: unknown = null) {
   const prisma = {
     client: {
-      businessSettings: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ depositApprovalRequired: approvalRequired }),
-      },
       reservation: {
         findMany: jest.fn().mockResolvedValue(pending),
         findFirst: jest.fn().mockResolvedValue(released),
@@ -82,33 +73,5 @@ describe('anticipos pendientes de la clienta', () => {
     await expect(service.resolveSingle('+573001112233')).resolves.toBe(
       'reciente',
     );
-  });
-
-  it('también cuenta las confirmadas al agendar que siguen sin abono', async () => {
-    const { service, prisma } = build([reservation('confirmada')], null, false);
-    await service.findCandidates('+573001112233', NOW);
-    const call = (
-      prisma.client.reservation.findMany.mock.calls as Array<
-        [{ where: { OR: unknown[] } }]
-      >
-    )[0][0];
-    expect(call.where.OR).toHaveLength(2);
-    expect(call.where.OR[1]).toMatchObject({
-      status: 'CONFIRMADA',
-      scheduledStart: { gt: NOW },
-      client: { depositExempt: false },
-    });
-  });
-
-  it('con la aprobación requerida solo busca las que esperan abono por estado', async () => {
-    const { service, prisma } = build([reservation('a')]);
-    await service.findCandidates('+573001112233', NOW);
-    const call = (
-      prisma.client.reservation.findMany.mock.calls as Array<
-        [{ where: Record<string, unknown> }]
-      >
-    )[0][0];
-    expect(call.where).toMatchObject({ status: 'PENDIENTE_DEPOSITO' });
-    expect(call.where).not.toHaveProperty('OR');
   });
 });

@@ -90,9 +90,8 @@ export class OperationalNotificationsListener {
   async handleReservationConfirmed(
     event: EventOf<EventPayloadMap, typeof EVENT_TYPES.RESERVATION_CONFIRMED>,
   ): Promise<void> {
-    const { reservationId, comboGroupId, withoutDeposit, confirmedAtBooking } =
-      event.payload;
-    if (withoutDeposit || confirmedAtBooking) return;
+    const { reservationId, comboGroupId, withoutDeposit } = event.payload;
+    if (withoutDeposit) return;
     const data: ClientReservationConfirmedNoticeJobData = { reservationId };
     await this.guard(
       'aviso cliente por cita aceptada',
