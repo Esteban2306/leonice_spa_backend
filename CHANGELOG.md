@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- `GET /reservations` acepta `statuses` (estados separados por coma) además de `status`. El panel de inicio lo usa para listar las citas de hoy por atender.
 - El calendario del panel devuelve `paymentRecorded` por cita, para mostrar "Por cobrar" en una cita completada sin cobro.
 - Cierre automático de citas (interruptor `autoCompleteEnabled`, por defecto `false`): una cita con check-in (CITA_EN_CURSO) se completa sola 30 minutos después de su hora de fin. Solo cambia el estado y avisa `reservation.completed`; no registra cobro. Terminar a mano sigue igual, y si la cita ya estaba completada sin cobro, "terminar" registra solo el cobro (sin repetir el cierre). Una cita sin check-in sigue pasando a no-show como antes.
 - Resumen del panel: `pendingReservations` ahora cuenta las citas de hoy aún por atender, y `dailyEarnings` suma solo las completadas que ya tienen cobro.

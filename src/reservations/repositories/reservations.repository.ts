@@ -40,6 +40,7 @@ export interface ReservationFilters {
   dayStart?: Date;
   dayEnd?: Date;
   status?: ReservationStatus;
+  statuses?: readonly ReservationStatus[];
   cancellationSources?: readonly CancellationSource[];
   categoryId?: string;
   clientId?: string;
@@ -553,7 +554,11 @@ export class ReservationsRepository {
     };
     return {
       ...(filters.dayStart || filters.dayEnd ? { scheduledStart } : {}),
-      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.statuses?.length
+        ? { status: { in: [...filters.statuses] } }
+        : filters.status
+          ? { status: filters.status }
+          : {}),
       ...(filters.cancellationSources?.length
         ? { cancellationSource: { in: [...filters.cancellationSources] } }
         : {}),

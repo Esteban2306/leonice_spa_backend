@@ -202,6 +202,7 @@ export class ReservationsService {
       dayStart: range.dayStart,
       dayEnd: range.dayEnd,
       status: query.status,
+      statuses: query.statuses,
       cancellationSources: query.cancellationSources,
       categoryId: query.categoryId,
       clientId: query.clientId,

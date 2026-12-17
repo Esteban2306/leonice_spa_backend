@@ -37,6 +37,15 @@ export class FindReservationsQueryDto {
   @IsEnum(ReservationStatus)
   status?: ReservationStatus;
 
+  /** Varios estados a la vez, separados por coma (p. ej. el panel de inicio). */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.split(',').filter(Boolean) : value,
+  )
+  @ArrayMaxSize(10)
+  @IsEnum(ReservationStatus, { each: true })
+  statuses?: ReservationStatus[];
+
   @IsOptional()
   @IsUUID()
   categoryId?: string;
