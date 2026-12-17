@@ -51,7 +51,11 @@ describe('Cupo con tiempo, fantasmas, tope y abono compartido', () => {
     fakeQueues.timeouts.jobs.length = 0;
   });
 
-  afterAll(() => moduleRef.close());
+  afterAll(async () => {
+    // Los ajustes no se vacían con resetDatabase: no dejarlos a otras pruebas.
+    await prisma.client.businessSettings.deleteMany();
+    await moduleRef.close();
+  });
 
   const setSettings = (data: Record<string, unknown>) =>
     prisma.client.businessSettings.upsert({
@@ -327,18 +331,23 @@ describe('Cupo con tiempo, fantasmas, tope y abono compartido', () => {
     });
 
     it('reservas simultáneas de la misma clienta no pasan el tope juntas', async () => {
-      await setSettings({ maxPendingPerClient: 2 });
+      await setSettings({ maxPendingPerClient: 3 });
       const client = newClientDto();
-      const { ok } = await settle(
-        [4, 5, 6, 7, 8].map((d) =>
+      // La clienta ya existe (y tiene 1 cita): las 4 simultáneas solo pueden sumar 2 más.
+      await book(client, futureSlot(3, 9), world.secondary.treatmentId);
+      const { ok, failedCodes } = await settle(
+        [4, 5, 6, 7].map((d) =>
           book(client, futureSlot(d, 9), world.secondary.treatmentId),
         ),
       );
       expect(ok).toHaveLength(2);
+      expect(failedCodes.every((c) => c === 'PENDING_DEPOSIT_LIMIT')).toBe(
+        true,
+      );
       const pending = await prisma.client.reservation.count({
         where: { status: ReservationStatus.PENDIENTE_DEPOSITO },
       });
-      expect(pending).toBe(2);
+      expect(pending).toBe(3);
     });
   });
 
