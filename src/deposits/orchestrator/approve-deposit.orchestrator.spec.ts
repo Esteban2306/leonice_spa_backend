@@ -272,6 +272,36 @@ describe('ApproveDepositOrchestrator', () => {
       },
     );
 
+    it('confirmada: un abono confirmado cubre las otras citas confirmadas del día', async () => {
+      const { orchestrator, calls } = buildFixture({
+        anchor: reservation('a', ReservationStatus.CONFIRMADA),
+        group: [
+          reservation('a', ReservationStatus.CONFIRMADA),
+          reservation('b', ReservationStatus.CONFIRMADA),
+        ],
+        latestByReservation: { a: deposit('d1', 'PENDIENTE') },
+      });
+
+      await orchestrator.execute(command({ amount: 35 }));
+
+      expect(calls.covered).toEqual([{ ids: ['b'], depositId: 'd1' }]);
+    });
+
+    it('confirmada con SINGLE: no cubre las demás', async () => {
+      const { orchestrator, calls } = buildFixture({
+        anchor: reservation('a', ReservationStatus.CONFIRMADA),
+        group: [
+          reservation('a', ReservationStatus.CONFIRMADA),
+          reservation('b', ReservationStatus.CONFIRMADA),
+        ],
+        latestByReservation: { a: deposit('d1', 'PENDIENTE') },
+      });
+
+      await orchestrator.execute(command({ amount: 35, scope: 'SINGLE' }));
+
+      expect(calls.covered).toEqual([]);
+    });
+
     it('sin comprobante pendiente → DEPOSIT_NOT_PENDING', async () => {
       const { orchestrator } = buildFixture({
         anchor: reservation('a', ReservationStatus.CANCELADA),

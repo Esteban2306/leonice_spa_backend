@@ -156,7 +156,36 @@ export class ApproveDepositOrchestrator {
       });
     }
 
+    await this.coverSameDayConfirmed(reservation, latest.id, command);
+
     return { approvedReservationIds: [], depositId: latest.id };
+  }
+
+  /**
+   * Con citas que nacen confirmadas, un solo abono puede cubrir varias citas
+   * del mismo día: las otras quedan cubiertas por él, igual que al aprobar un
+   * grupo, para que al cobrar no se pida el abono de nuevo.
+   */
+  private async coverSameDayConfirmed(
+    anchor: Reservation,
+    depositId: string,
+    command: ApproveDepositCommand,
+  ): Promise<void> {
+    if ((command.scope ?? 'GROUP') === 'SINGLE') return;
+    if (anchor.status !== ReservationStatus.CONFIRMADA) return;
+    const { dayStart, dayEnd } = getDayBoundaries(anchor.scheduledStart);
+    const sameDay =
+      await this.reservationsRepository.findByClientAndDayWithStatus(
+        anchor.clientId,
+        dayStart,
+        dayEnd,
+        ReservationStatus.CONFIRMADA,
+      );
+    const siblings = sameDay
+      .filter((r) => r.id !== anchor.id && !r.coveredByDepositId)
+      .map((r) => r.id);
+    if (siblings.length === 0) return;
+    await this.reservationsRepository.setCoveredByDeposit(siblings, depositId);
   }
 
   private findGroup(anchor: Reservation) {
