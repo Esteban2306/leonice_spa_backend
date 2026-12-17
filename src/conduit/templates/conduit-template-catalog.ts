@@ -543,6 +543,42 @@ export const CONDUIT_TEMPLATE_CATALOG: readonly ConduitTemplateDefinition[] = [
     ].join('\n'),
   },
   {
+    code: 'ADMIN_STALLED_CHAT',
+    envKey: 'CONDUIT_TEMPLATE_ADMIN_STALLED_CHAT',
+    name: 'leonice_aviso_chat_sin_respuesta',
+    description:
+      'Aviso interno: una clienta escribió y el asistente no llegó a contestarle.',
+    audience: 'ADMIN',
+    variables: ['cliente', 'telefono'],
+    body: [
+      '⏳ *Hay un mensaje sin responder*',
+      '',
+      'Clienta: {{cliente}}',
+      'Teléfono: {{telefono}}',
+      '',
+      'El asistente no logró contestarle. Revisa el chat y respóndele desde WhatsApp o desde el panel.',
+    ].join('\n'),
+  },
+  {
+    code: 'ADMIN_STALLED_CHAT_EMAIL',
+    envKey: 'CONDUIT_TEMPLATE_ADMIN_STALLED_CHAT_EMAIL',
+    name: 'leonice_correo_aviso_chat_sin_respuesta',
+    description:
+      'Correo interno: un mensaje de una clienta quedó sin responder.',
+    audience: 'ADMIN',
+    channel: 'EMAIL',
+    subject: 'Mensaje sin responder: {{cliente}}',
+    variables: ['cliente', 'telefono'],
+    body: emailLayout(
+      'Hay un mensaje sin responder',
+      [
+        '<strong>Clienta:</strong> {{cliente}}',
+        '<strong>Teléfono:</strong> {{telefono}}',
+      ],
+      'El asistente no logró contestarle. Revisa el chat y respóndele desde WhatsApp o desde el panel.',
+    ),
+  },
+  {
     code: 'ADMIN_DEPOSIT_TIMEOUT_EMAIL',
     envKey: 'CONDUIT_TEMPLATE_ADMIN_DEPOSIT_TIMEOUT_EMAIL',
     name: 'leonice_correo_aviso_abono_vencido',

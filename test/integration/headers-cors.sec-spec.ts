@@ -81,6 +81,7 @@ describe('S6. CORS, cookies, CSRF, HTTPS y cabeceras de seguridad', () => {
       expect(Object.keys(res.body).sort()).toEqual([
         'database',
         'redis',
+        'schema',
         'status',
         'timestamp',
       ]);
@@ -98,9 +99,13 @@ describe('S6. CORS, cookies, CSRF, HTTPS y cabeceras de seguridad', () => {
 
     it('Swagger solo se publica fuera de producción', () => {
       const main = readFileSync(join(process.cwd(), 'src/main.ts'), 'utf8');
-      expect(main).toMatch(/nodeEnv\s*!==\s*'production'/);
+      // Por omisión solo en desarrollo y pruebas; en el resto exige
+      // ENABLE_SWAGGER=true.
+      expect(main).toContain(
+        "return nodeEnv === 'development' || nodeEnv === 'test';",
+      );
       expect(main.indexOf('SwaggerModule.setup')).toBeGreaterThan(
-        main.indexOf("nodeEnv !== 'production'"),
+        main.indexOf('if (swaggerEnabled('),
       );
     });
   });

@@ -253,6 +253,20 @@ export const EXTERNAL_AGENDA_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const STALLED_CHAT_RELEASE: ReleaseManifest = {
+  id: '2026-12-14-aviso-chat-sin-respuesta',
+  intents: [],
+  tools: [],
+  templates: [
+    'leonice_aviso_chat_sin_respuesta',
+    'leonice_correo_aviso_chat_sin_respuesta',
+  ],
+  prompt: false,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const RELEASES: readonly ReleaseManifest[] = [
   SOFIA_RELEASE,
   GUIDANCE_RELEASE,
@@ -269,6 +283,9 @@ export const RELEASES: readonly ReleaseManifest[] = [
   NO_DEPOSIT_DEADLINE_RELEASE,
   CANCEL_MEANS_PAY_RELEASE,
   EFFECT_CONFIRMATION_RELEASE,
+  // No va al final: la entrega por defecto sigue siendo la del bot. Esta se
+  // elige con CONDUIT_RELEASE_ID.
+  STALLED_CHAT_RELEASE,
   EXTERNAL_AGENDA_RELEASE,
 ];
 

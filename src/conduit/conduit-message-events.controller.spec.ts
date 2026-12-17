@@ -118,4 +118,42 @@ describe('webhook de eventos de Conduit', () => {
       .expect(400);
     expect(service.opsAlert).not.toHaveBeenCalled();
   });
+
+  it('acepta los campos nuevos del envoltorio sin rechazar el evento', async () => {
+    await request(server)
+      .post(URL)
+      .send({
+        event: 'message.sent',
+        timestamp: TIMESTAMP,
+        id: 'evt_1',
+        type: 'message.sent',
+        version: 1,
+        tenantId: 't1',
+        occurredAt: TIMESTAMP,
+        aggregateType: 'message',
+        aggregateId: 'm1',
+        sequence: null,
+        data: {
+          messageId: 'm1',
+          channel: 'WHATSAPP',
+          recipient: '573001112233',
+          status: 'SENT',
+          campoNuevo: true,
+        },
+      })
+      .expect(200, { received: true });
+    expect(service.handle).toHaveBeenCalledTimes(1);
+  });
+
+  it('un tipo message.* que no es un estado se ignora con 200', async () => {
+    await request(server)
+      .post(URL)
+      .send({
+        event: 'message.received',
+        timestamp: TIMESTAMP,
+        data: { conversationId: 'c1', text: 'hola' },
+      })
+      .expect(200, { received: true, ignored: true });
+    expect(service.handle).not.toHaveBeenCalled();
+  });
 });

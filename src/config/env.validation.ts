@@ -56,6 +56,10 @@ class EnvironmentVariables {
   @IsOptional()
   CONDUIT_VERIFICATION_WEBHOOK_SECRET?: string;
 
+  @IsString()
+  @IsOptional()
+  CONDUIT_EVENTS_WEBHOOK_SECRET?: string;
+
   @IsOptional()
   @IsString()
   SIIGO_ENABLED?: string;

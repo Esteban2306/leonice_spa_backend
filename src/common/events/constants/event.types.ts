@@ -23,6 +23,7 @@ export const EVENT_TYPES = {
   CONDUIT_HANDOFF_REQUESTED: 'conduit.handoff_requested',
   CONDUIT_PRODUCT_PURCHASE_REQUESTED: 'conduit.product_purchase_requested',
   CONDUIT_RECEIPT_ISSUE: 'conduit.receipt_issue',
+  CONDUIT_CHAT_STALLED: 'conduit.chat_stalled',
   PRODUCT_ORDER_PAYMENT_RECEIVED: 'product_order.payment_received',
   PRODUCT_ORDER_PAYMENT_REJECTED: 'product_order.payment_rejected',
   PRODUCT_ORDER_VERIFIED: 'product_order.verified',
@@ -170,6 +171,13 @@ export interface EventPayloadMap {
     reason: string;
     attempts: number;
     verificationId: string;
+  };
+
+  [EVENT_TYPES.CONDUIT_CHAT_STALLED]: {
+    phone: string | null;
+    lid: string | null;
+    clientName: string | null;
+    eventId: string;
   };
 
   [EVENT_TYPES.CANCELLATION_LINK_REQUESTED]: {
