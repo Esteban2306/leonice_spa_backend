@@ -680,6 +680,10 @@ model BusinessSettings {
   depositReminderEnabled     Boolean  @default(true) @map("deposit_reminder_enabled")
   /// Escribirle una vez a quien dejó sus datos y no agendó.
   leadFollowUpEnabled        Boolean  @default(false) @map("lead_follow_up_enabled")
+  /// true = la cita nace pendiente del abono y el equipo aprueba el comprobante (flujo anterior). false = la cita nace confirmada y el comprobante solo se consulta.
+  depositApprovalRequired    Boolean  @default(true) @map("deposit_approval_required")
+  /// true = una cita con check-in se completa sola cuando pasa su hora de fin.
+  autoCompleteEnabled        Boolean  @default(false) @map("auto_complete_enabled")
   updatedByUserId            String?  @map("updated_by_user_id")
   updatedAt                  DateTime @updatedAt @map("updated_at")
 

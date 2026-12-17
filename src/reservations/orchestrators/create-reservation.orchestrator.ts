@@ -44,6 +44,7 @@ import { applyPromotionDiscount } from 'src/clients/domain/compute-treatment-pri
 import { DepositCreditService } from '../service/deposit-credit.service';
 import { AppException } from '../../common/errors/app.exception';
 import { ConfirmDepositOrchestrator } from './confirm-deposit.orchestrator';
+import { resolveInitialStatus } from '../domain/initial-reservation-status';
 
 export interface CreateReservationOptions extends ResolveClientOptions {
   priceOverrides?: ReadonlyMap<string, number>;
@@ -137,6 +138,16 @@ export class CreateReservationOrchestrator {
     const comboGroupId = draftSegments.length > 1 ? randomUUID() : null;
 
     const withoutDeposit = options.trustedIdentity && client.depositExempt;
+    const settings = await this.prisma.client.businessSettings.findUnique({
+      where: { id: 'default' },
+      select: { depositApprovalRequired: true },
+    });
+    const approvalRequired = settings?.depositApprovalRequired ?? true;
+    const initialStatus = resolveInitialStatus({
+      withoutDeposit,
+      approvalRequired,
+    });
+    const confirmedAtBooking = !withoutDeposit && !approvalRequired;
     const categoryIds = [...new Set(treatments.map((t) => t.categoryId))];
     const { dayStart, dayEnd } = getDayBoundaries(requestedStart);
 
@@ -186,9 +197,6 @@ export class CreateReservationOrchestrator {
                     start: created[0].scheduledStart,
                   });
 
-            const initialStatus = withoutDeposit
-              ? ReservationStatus.CONFIRMADA
-              : ReservationStatus.PENDIENTE_DEPOSITO;
             const createdReservation = await tx.reservation.create({
               data: {
                 clientId: client.id,
@@ -252,9 +260,12 @@ export class CreateReservationOrchestrator {
       });
 
       if (reservation.status === ReservationStatus.CONFIRMADA) {
-        await this.confirmDeposit.afterConfirmed(reservation, {
-          withoutDeposit: true,
-        });
+        await this.confirmDeposit.afterConfirmed(
+          reservation,
+          confirmedAtBooking
+            ? { confirmedAtBooking: true }
+            : { withoutDeposit: true },
+        );
       }
 
       if (draft.needsHairProfile) {
@@ -276,6 +287,7 @@ export class CreateReservationOrchestrator {
         segments: resolvedSegments,
         status: reservations[0].status,
         dependentName: dependent?.name,
+        depositDue: confirmedAtBooking && creditAppliedIds.length === 0,
       }),
       creditAppliedReservationIds: creditAppliedIds,
     };

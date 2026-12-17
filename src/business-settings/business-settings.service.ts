@@ -45,6 +45,8 @@ export class BusinessSettingsService {
         lashBrowContactPhone: null,
         depositReminderEnabled: true,
         leadFollowUpEnabled: false,
+        depositApprovalRequired: true,
+        autoCompleteEnabled: false,
         updatedByUserId: null,
         updatedAt: null,
       }

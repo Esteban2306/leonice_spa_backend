@@ -60,7 +60,7 @@ export class ConfirmDepositOrchestrator {
 
   async afterConfirmed(
     updated: Reservation,
-    options: { withoutDeposit?: boolean } = {},
+    options: { withoutDeposit?: boolean; confirmedAtBooking?: boolean } = {},
   ): Promise<void> {
     await this.scheduleNoShowCheck(updated.id, updated.scheduledStart);
 
@@ -70,6 +70,7 @@ export class ConfirmDepositOrchestrator {
       scheduledStart: updated.scheduledStart,
       comboGroupId: updated.comboGroupId,
       ...(options.withoutDeposit && { withoutDeposit: true }),
+      ...(options.confirmedAtBooking && { confirmedAtBooking: true }),
     });
   }
 

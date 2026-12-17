@@ -4,6 +4,7 @@ import { ClientsRepository } from '../../clients/repositories/clients.repository
 import { normalizePhone } from '../../clients/utils/normalize-phone.util';
 import { DomainException } from '../../common/exceptions/domain.exception';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { awaitingDepositWhere } from '../../reservations/domain/awaiting-deposit';
 
 export interface PendingDepositCandidate {
   reservationId: string;
@@ -62,7 +63,7 @@ export class PendingDepositLookupService {
       this.prisma.client.reservation.findMany({
         where: {
           clientId: client.id,
-          status: ReservationStatus.PENDIENTE_DEPOSITO,
+          ...awaitingDepositWhere(now),
         },
         select: {
           id: true,

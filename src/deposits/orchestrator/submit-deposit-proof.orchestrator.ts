@@ -15,6 +15,7 @@ import { DepositStatus, ReservationStatus } from '@prisma/client';
 import { DomainException } from 'src/common/exceptions/domain.exception';
 import { AppException } from 'src/common/errors/app.exception';
 import { EventBusService } from 'src/common/events/event.service';
+import { acceptsProofByStatus } from 'src/reservations/domain/awaiting-deposit';
 import { EVENT_TYPES } from 'src/common/events/constants/event.types';
 
 export const SUPERSEDED_PROOF_REASON =
@@ -51,7 +52,7 @@ export class SubmitDepositProofOrchestrator {
         'No se pudo verificar la propiedad de esta reserva',
       );
     }
-    if (reservation.status !== ReservationStatus.PENDIENTE_DEPOSITO) {
+    if (!acceptsProofByStatus(reservation)) {
       throw new DomainException(
         `Esta reserva no está esperando un depósito (estado actual: ${reservation.status})`,
       );
@@ -118,10 +119,17 @@ export class SubmitDepositProofOrchestrator {
     uploaded: { url: string; publicId: string } | undefined,
   ) {
     return this.prisma.client.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<{ status: ReservationStatus }[]>`
-        SELECT status FROM reservations WHERE id = ${params.reservationId} FOR UPDATE`;
+      const locked = await tx.$queryRaw<
+        { status: ReservationStatus; scheduledStart: Date }[]
+      >`
+        SELECT status, scheduled_start AS "scheduledStart" FROM reservations WHERE id = ${params.reservationId} FOR UPDATE`;
       const currentStatus = locked[0]?.status;
-      if (currentStatus !== ReservationStatus.PENDIENTE_DEPOSITO) {
+      if (
+        !acceptsProofByStatus({
+          status: currentStatus,
+          scheduledStart: locked[0]?.scheduledStart,
+        })
+      ) {
         throw new DomainException(
           `Esta reserva no está esperando un depósito (estado actual: ${currentStatus ?? 'desconocido'})`,
         );
@@ -148,10 +156,17 @@ export class SubmitDepositProofOrchestrator {
 
   private async afterRecorded(
     params: SubmitParams,
-    reservation: { clientId: string; client: { phone: string } },
+    reservation: {
+      status: ReservationStatus;
+      clientId: string;
+      client: { phone: string };
+    },
     deposit: { id: string; status: DepositStatus; imageUrl: string | null },
   ) {
-    if (deposit.status === DepositStatus.CONFIRMADO) {
+    if (
+      deposit.status === DepositStatus.CONFIRMADO &&
+      reservation.status === ReservationStatus.PENDIENTE_DEPOSITO
+    ) {
       await this.confirmDepositOrchestrator.execute(params.reservationId);
     } else {
       this.eventBus.publish(EVENT_TYPES.DEPOSIT_SUBMITTED_FOR_REVIEW, {

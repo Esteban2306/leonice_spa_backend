@@ -100,4 +100,12 @@ export class UpdateBusinessSettingsDto {
   @IsOptional()
   @IsBoolean()
   leadFollowUpEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  depositApprovalRequired?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  autoCompleteEnabled?: boolean;
 }

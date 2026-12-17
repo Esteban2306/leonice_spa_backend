@@ -74,4 +74,20 @@ describe('anticipos pendientes de la clienta', () => {
       'reciente',
     );
   });
+
+  it('también cuenta las confirmadas al agendar que siguen sin abono', async () => {
+    const { service, prisma } = build([reservation('confirmada')]);
+    await service.findCandidates('+573001112233', NOW);
+    const call = (
+      prisma.client.reservation.findMany.mock.calls as Array<
+        [{ where: { OR: unknown[] } }]
+      >
+    )[0][0];
+    expect(call.where.OR).toHaveLength(2);
+    expect(call.where.OR[1]).toMatchObject({
+      status: 'CONFIRMADA',
+      scheduledStart: { gt: NOW },
+      client: { depositExempt: false },
+    });
+  });
 });

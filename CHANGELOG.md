@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- Citas sin aprobación de abono (interruptor `depositApprovalRequired` en los ajustes del negocio, por defecto `true` = flujo anterior). Con el interruptor en `false`, la cita nace CONFIRMADA, el aviso se da al agendar (sin la plantilla duplicada de "cita aceptada") y el texto que ve la clienta dice "Queda agendada. Para asegurarla, envía el abono." El comprobante se sigue recibiendo por el bot y queda como dato de consulta. Migración nueva con dos columnas booleanas con valores por defecto que conservan el comportamiento actual (`depositApprovalRequired` y `autoCompleteEnabled`).
 - El calendario del panel devuelve `deposit.verification` (estado, códigos de las reglas y lo leído del comprobante) para mostrarlo en la card de la cita.
 - Comprobantes verificados: el comprobante que sube el bot guarda el veredicto de la verificación de imagen de Conduit (VERIFIED, NEEDS_REVIEW, UNVERIFIED, ABSENT o INVALID_PASSPORT) y los datos leídos (monto, fecha, cuenta, referencia, códigos de las reglas) en el depósito, para mostrarlos al revisarlo. El estado no cambia: sigue PENDIENTE hasta que el equipo lo apruebe. Un pasaporte ausente, con firma inválida, vencido o de otra conversación nunca rechaza el comprobante: se registra sin verificar. Un reintento con el mismo veredicto no duplica el depósito. Migración nueva (3 columnas opcionales y un índice único en `deposit_records`).
 - Se elimina `POST /reservations/:id/deposits/automatic`, que creaba el abono como CONFIRMADO sin veredicto y no usaba ninguna herramienta.
