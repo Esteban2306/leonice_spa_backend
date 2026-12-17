@@ -7,6 +7,7 @@ import {
 } from '../../reservations/domain/group-reservations-for-display';
 import { resolveReservationAssessment } from '../../reservations/domain/reservation-assessment';
 import { FindCalendarQueryDto } from './dto/find-calendar-query.dto';
+import { toDepositVerificationView } from '../../deposits/domain/deposit-verification.view';
 
 export const CALENDAR_MAX_RANGE_DAYS = 62;
 
@@ -72,6 +73,10 @@ export class AdminCalendarService {
               imageUrl: reservation.deposit[0].imageUrl,
               amount:
                 toLatestDepositSummary(reservation.deposit)?.amount ?? null,
+              verification: toDepositVerificationView(
+                reservation.deposit[0].verificationStatus,
+                reservation.deposit[0].verificationData,
+              ),
             }
           : null,
       })),

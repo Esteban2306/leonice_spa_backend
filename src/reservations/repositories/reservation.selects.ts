@@ -19,6 +19,8 @@ const latestDeposit = {
     coverage: true,
     imageUrl: true,
     amount: true,
+    verificationStatus: true,
+    verificationData: true,
   },
 } satisfies Prisma.Reservation$depositArgs;
 
