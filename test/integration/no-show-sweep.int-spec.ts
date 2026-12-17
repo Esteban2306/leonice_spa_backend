@@ -13,6 +13,7 @@ import { ReservationTimeoutsProcessor } from 'src/automation/processors/reservat
 import { AutomationExecutionRepository } from 'src/automation/repositories/automation-execution.repository';
 import { ReservationsRepository } from 'src/reservations/repositories/reservations.repository';
 import { AdminCancelReservationOrchestrator } from 'src/reservations/orchestrators/admin-cancel-reservation.orchestrator';
+import { AutoCompleteReservationOrchestrator } from 'src/reservations/orchestrators/auto-complete-reservation.orchestrator';
 import { MarkNoShowOrchestrator } from 'src/reservations/orchestrators/mark-no-show.orchestrator';
 import {
   createHarnessModule,
@@ -41,6 +42,11 @@ describe('barrido de inasistencias contra la base', () => {
       moduleRef.get(MarkNoShowOrchestrator),
       new AutomationExecutionRepository(prismaService),
       moduleRef.get(EventBusService),
+      new AutoCompleteReservationOrchestrator(
+        moduleRef.get(PrismaService),
+        moduleRef.get(ReservationsRepository),
+        moduleRef.get(EventBusService),
+      ),
     );
   });
 

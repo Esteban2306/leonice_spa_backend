@@ -34,16 +34,25 @@ export class CompleteReservationOrchestrator {
     const { reservationId } = command;
     const reservation = await this.repository.findById(reservationId);
     if (!reservation) throw new NotFoundException('Reserva no encontrada');
-    if (reservation.status === ReservationStatus.COMPLETADA) {
-      return reservation;
+    const alreadyCompleted =
+      reservation.status === ReservationStatus.COMPLETADA;
+    if (alreadyCompleted) {
+      // Cerrada sola o por otra vía: si ya tiene su cobro no hay nada más que hacer.
+      const payment = await this.prisma.client.reservationPayment.findUnique({
+        where: { reservationId },
+        select: { id: true },
+      });
+      if (payment) return reservation;
+    } else {
+      ReservationStateMachine.assertTransition(
+        reservation.status,
+        ReservationStatus.COMPLETADA,
+      );
     }
 
-    ReservationStateMachine.assertTransition(
-      reservation.status,
-      ReservationStatus.COMPLETADA,
-    );
-
-    const completedAt = new Date();
+    const completedAt = alreadyCompleted
+      ? (reservation.completedAt ?? new Date())
+      : new Date();
     await this.prisma.client.$transaction(async (tx) => {
       const settlement = await this.settlement.compute(reservationId, tx);
       const advance = this.resolveAdvance(settlement, command.advanceAmount);
@@ -64,13 +73,15 @@ export class CompleteReservationOrchestrator {
         });
       }
 
-      const applied = await this.repository.updateStatusIfCurrent(
-        reservationId,
-        reservation.status,
-        { status: ReservationStatus.COMPLETADA, completedAt },
-        tx,
-      );
-      if (!applied) throw new AppException('RESERVATION_CONCURRENT_CHANGE');
+      if (!alreadyCompleted) {
+        const applied = await this.repository.updateStatusIfCurrent(
+          reservationId,
+          reservation.status,
+          { status: ReservationStatus.COMPLETADA, completedAt },
+          tx,
+        );
+        if (!applied) throw new AppException('RESERVATION_CONCURRENT_CHANGE');
+      }
 
       const method = derivePaymentMethod(breakdown);
       await tx.reservationPayment.create({
@@ -111,12 +122,15 @@ export class CompleteReservationOrchestrator {
     const updated = await this.repository.findById(reservationId);
     if (!updated) throw new NotFoundException('Reserva no encontrada');
 
-    this.eventBus.publish(EVENT_TYPES.RESERVATION_COMPLETED, {
-      reservationId: updated.id,
-      clientId: updated.clientId,
-      treatmentId: updated.treatmentId,
-      categoryId: updated.categoryId,
-    });
+    // Si ya estaba completada, el evento salió cuando se cerró: no se repite.
+    if (!alreadyCompleted) {
+      this.eventBus.publish(EVENT_TYPES.RESERVATION_COMPLETED, {
+        reservationId: updated.id,
+        clientId: updated.clientId,
+        treatmentId: updated.treatmentId,
+        categoryId: updated.categoryId,
+      });
+    }
     return updated;
   }
 

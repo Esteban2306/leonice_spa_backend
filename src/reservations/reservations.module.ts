@@ -10,6 +10,7 @@ import { CheckInReservationOrchestrator } from './orchestrators/check-in-reserva
 import { CompleteReservationOrchestrator } from './orchestrators/complete-reservation.orchestrator';
 import { ConfirmDepositOrchestrator } from './orchestrators/confirm-deposit.orchestrator';
 import { MarkNoShowOrchestrator } from './orchestrators/mark-no-show.orchestrator';
+import { AutoCompleteReservationOrchestrator } from './orchestrators/auto-complete-reservation.orchestrator';
 import { ClientsModule } from '../clients/clients.module';
 import { ConfirmValoracionOrchestrator } from './orchestrators/confirm-valoracion.orchestrator';
 import { AdminRescheduleReservationOrchestrator } from './orchestrators/admin-reservartion.orchestator';
@@ -46,6 +47,7 @@ import { CancellationLinksController } from './cancellation-links.controller';
     ConfirmDepositOrchestrator,
     ConfirmValoracionOrchestrator,
     MarkNoShowOrchestrator,
+    AutoCompleteReservationOrchestrator,
     AdminCancelReservationOrchestrator,
     ReviveReservationOrchestrator,
     PlacementCheckService,
@@ -66,6 +68,7 @@ import { CancellationLinksController } from './cancellation-links.controller';
     CreateReservationOrchestrator,
     CancelReservationOrchestrator,
     MarkNoShowOrchestrator,
+    AutoCompleteReservationOrchestrator,
     ConfirmDepositOrchestrator,
     AdminCancelReservationOrchestrator,
     RescheduleReservationOrchestrator,

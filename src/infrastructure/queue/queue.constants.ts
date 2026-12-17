@@ -14,6 +14,7 @@ export const JOB_NAMES = {
   IN_PROGRESS_DIGEST: 'in-progress-digest',
   BUSINESS_INFO_RESYNC: 'business-info-resync',
   NO_SHOW_SWEEP: 'no-show-sweep',
+  AUTO_COMPLETE_SWEEP: 'auto-complete-sweep',
 
   // Comunicación saliente — corre en AUTOMATION_COMMUNICATIONS
   RESERVATION_REMINDER_CHECK: 'reservation-reminder-check',

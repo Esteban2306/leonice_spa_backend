@@ -13,3 +13,8 @@ export const DEPOSIT_SWEEP_BATCH_SIZE = 100;
 
 export const NO_SHOW_SWEEP_INTERVAL_MS = 5 * 60 * 1000;
 export const NO_SHOW_SWEEP_BATCH_SIZE = 100;
+
+/** Margen tras la hora de fin antes de cerrar sola una cita con check-in. */
+export const AUTO_COMPLETE_GRACE_MS = 30 * 60 * 1000;
+export const AUTO_COMPLETE_SWEEP_INTERVAL_MS = 5 * 60 * 1000;
+export const AUTO_COMPLETE_SWEEP_BATCH_SIZE = 100;

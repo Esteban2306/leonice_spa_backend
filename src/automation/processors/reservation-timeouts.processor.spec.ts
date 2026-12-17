@@ -10,6 +10,7 @@ import { JOB_NAMES } from '../../infrastructure/queue/queue.constants';
 import { ReservationsRepository } from '../../reservations/repositories/reservations.repository';
 import { AdminCancelReservationOrchestrator } from '../../reservations/orchestrators/admin-cancel-reservation.orchestrator';
 import type { EventBusService } from '../../common/events/event.service';
+import { AutoCompleteReservationOrchestrator } from '../../reservations/orchestrators/auto-complete-reservation.orchestrator';
 import { MarkNoShowOrchestrator } from '../../reservations/orchestrators/mark-no-show.orchestrator';
 import { AutomationExecutionRepository } from '../repositories/automation-execution.repository';
 import { ReservationTimeoutsProcessor } from './reservation-timeouts.processor';
@@ -124,6 +125,7 @@ const buildFixture = (
     markNoShow as unknown as MarkNoShowOrchestrator,
     executions as unknown as AutomationExecutionRepository,
     eventBus as unknown as EventBusService,
+    { sweep: jest.fn() } as unknown as AutoCompleteReservationOrchestrator,
   );
 
   return {

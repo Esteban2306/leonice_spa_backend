@@ -312,6 +312,23 @@ export class ReservationsRepository {
     return rows.map((r) => r.id);
   }
 
+  async findOverdueInProgressIds(
+    endedBefore: Date,
+    limit: number,
+    client: PrismaClientOrTx = this.prisma.client,
+  ): Promise<string[]> {
+    const rows = await client.reservation.findMany({
+      where: {
+        status: ReservationStatus.CITA_EN_CURSO,
+        scheduledEnd: { lt: endedBefore },
+      },
+      select: { id: true },
+      orderBy: { scheduledEnd: 'asc' },
+      take: limit,
+    });
+    return rows.map((r) => r.id);
+  }
+
   async setCoveredByDeposit(
     reservationIds: readonly string[],
     depositId: string,
@@ -414,12 +431,24 @@ export class ReservationsRepository {
         },
       }),
 
+      // Las citas de hoy que aún no se atienden (ya no se espera una aprobación).
       this.prisma.client.reservation.count({
         where: {
-          status: ReservationStatus.PENDIENTE_DEPOSITO,
+          scheduledStart: {
+            gte: dayStart,
+            lt: dayEnd,
+          },
+          status: {
+            in: [
+              ReservationStatus.PENDIENTE_DEPOSITO,
+              ReservationStatus.CONFIRMADA,
+              ReservationStatus.CITA_EN_CURSO,
+            ],
+          },
         },
       }),
 
+      // Solo lo ya cobrado: una cita cerrada sola sin cobro aún no es ingreso.
       this.prisma.client.reservation.aggregate({
         where: {
           scheduledStart: {
@@ -427,6 +456,7 @@ export class ReservationsRepository {
             lt: dayEnd,
           },
           status: ReservationStatus.COMPLETADA,
+          payment: { isNot: null },
         },
         _sum: {
           finalPrice: true,
