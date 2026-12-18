@@ -30,7 +30,8 @@
     "release:conduit": "ts-node prisma/release-conduit.ts",
     "conduit:receipt-gate": "ts-node prisma/receipt-gate.ts",
     "release:hair-specialist": "ts-node prisma/seed-conduit-specialist.ts foto-cabello",
-    "release:receipt-specialist": "CONDUIT_SPECIALIST_OVERWRITE=true ts-node prisma/seed-conduit-specialist.ts"
+    "release:receipt-specialist": "CONDUIT_SPECIALIST_OVERWRITE=true ts-node prisma/seed-conduit-specialist.ts",
+    "release:receipt-specialist:prod": "ts-node prisma/seed-conduit-specialist.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts",

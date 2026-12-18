@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- Especialista de comprobantes en producción: el script de siembra acepta `CONDUIT_SPECIALIST_DRY_RUN=true` (solo lee, describe lo que haría) y existe `release:receipt-specialist:prod`, que crea el especialista sin reemplazar uno existente. Se vincula en SHADOW primero (`CONDUIT_SPECIALIST_MODE`).
 - Cita sin comprobante: el plazo nunca pasa de la hora de la cita. Si no llega el comprobante, se cancela cuando empieza (antes quedaba para el no-show). Una cita que el equipo guarda con «Guardar cita» queda CONFIRMADA y pasa a esperar el check-in. Al reagendar, el plazo se recorta a la nueva hora si es antes.
 - Un comprobante solo puede pagar varias citas si se agendaron en la misma conversación (con menos de 2 horas entre sí). Con varias citas pendientes, `depositos_pendientes` marca `bookedTogether` y el bot nombra las citas y pregunta para cuál es el abono. El prompt del bot lo dice así.
 - Recordatorio del anticipo cambiado (un solo recordatorio por cita, mismo interruptor `depositReminderEnabled`): con la cita cerca, 30 minutos antes de que empiece; con tiempo de sobra, al pasar las horas del cupo apartado, con la plantilla nueva `leonice_recordatorio_apartar_cupo` (sin hablar de fantasmas). Entrega de Conduit nueva: `2026-12-18-abono-y-cupo` (prompt + esa plantilla).
