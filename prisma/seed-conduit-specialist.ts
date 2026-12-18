@@ -192,6 +192,30 @@ interface RemoteBinding {
   specialistId?: string;
 }
 
+const SIMULATED_ID = '(simulado)';
+
+/**
+ * En simulación (CONDUIT_SPECIALIST_DRY_RUN=true) solo se hacen lecturas: toda
+ * escritura se describe en pantalla y no sale hacia Conduit.
+ */
+function guardedRequest(env: NodeJS.ProcessEnv) {
+  const real = conduitSeedRequest(env.CONDUIT_BASE_URL!, env.CONDUIT_API_KEY!);
+  if (env.CONDUIT_SPECIALIST_DRY_RUN !== 'true') return real;
+  return async function request<T>(
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    path: string,
+  ): Promise<T> {
+    if (method === 'GET') return real<T>(method, path);
+    console.log(`[conduit] SIMULACIÓN: ${method} ${path}`);
+    const existingId = /^specialists\/([^/]+)$/.exec(path)?.[1];
+    return {
+      id: existingId ?? SIMULATED_ID,
+      version: 0,
+      status: 'ACTIVE',
+    } as T;
+  };
+}
+
 const isNotFound = (error: unknown) =>
   error instanceof Error && error.message.includes('HTTP 404');
 
@@ -230,10 +254,8 @@ async function seedSpecialist(
   if (!['OFF', 'SHADOW', 'ACTIVE'].includes(mode)) {
     throw new Error(`${seed.modeEnv} inválido: ${mode}`);
   }
-  const request = conduitSeedRequest(
-    env.CONDUIT_BASE_URL!,
-    env.CONDUIT_API_KEY!,
-  );
+  const request = guardedRequest(env);
+  const dryRun = env.CONDUIT_SPECIALIST_DRY_RUN === 'true';
 
   let specialist: RemoteSpecialist;
   try {
@@ -270,7 +292,11 @@ async function seedSpecialist(
   }
 
   const modelKey = env.CONDUIT_SPECIALIST_MODEL_KEY;
-  if (!modelKey) {
+  if (dryRun && specialist.id === SIMULATED_ID) {
+    console.log(
+      `[conduit] SIMULACIÓN: se crearían los modelos ${env.CONDUIT_SPECIALIST_MODEL ?? DEFAULT_PRIMARY_MODEL} y ${env.CONDUIT_SPECIALIST_FALLBACK_MODEL ?? DEFAULT_FALLBACK_MODEL} ${modelKey ? '(con la clave recibida)' : '(SIN CLAVE: no se crearían)'}`,
+    );
+  } else if (!modelKey) {
     console.warn(
       '[conduit]   ⚠ sin CONDUIT_SPECIALIST_MODEL_KEY no se crean los modelos del especialista (un especialista nunca usa las claves del sistema).',
     );
@@ -363,7 +389,9 @@ async function enableImages(env: NodeJS.ProcessEnv): Promise<void> {
     env.CONDUIT_BASE_URL!,
     env.CONDUIT_API_KEY!,
   );
-  if (env.CONDUIT_SPECIALIST_ENABLE_IMAGES === 'true') {
+  if (env.CONDUIT_SPECIALIST_DRY_RUN === 'true') {
+    console.log('[conduit] SIMULACIÓN: no se toca el análisis de imágenes');
+  } else if (env.CONDUIT_SPECIALIST_ENABLE_IMAGES === 'true') {
     await request('PUT', `bot/config/${botId}`, { imageAnalysisEnabled: true });
     console.log('[conduit] análisis de imágenes del bot: activado');
   } else {
