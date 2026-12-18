@@ -80,7 +80,6 @@ const CONDUIT_TOOL_ALLOW_LIST = [
   'POST /api/v1/conduit/product-orders/payment',
   'POST /api/v1/conduit/team-quotes',
   'POST /api/v1/deposits/automatic',
-  'POST /api/v1/reservations/:id/deposits/automatic',
 ].sort();
 
 const PNG_1X1 = Buffer.from(
