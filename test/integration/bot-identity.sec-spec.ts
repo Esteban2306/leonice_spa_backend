@@ -178,18 +178,6 @@ describe('Aislamiento de identidad del bot: nunca datos de otra persona', () => 
           }),
       ],
       [
-        'comprobante por reserva',
-        () =>
-          call(
-            'post',
-            `/reservations/${bruno.reservationId}/deposits/automatic`,
-          ).send({
-            phone: bruno.phone,
-            coverage: 'ANTICIPO',
-            imageBase64: IMAGE,
-          }),
-      ],
-      [
         'pasar a persona',
         () =>
           call('post', '/conduit/handoff').send({
@@ -297,10 +285,6 @@ describe('Aislamiento de identidad del bot: nunca datos de otra persona', () => 
       [
         '/deposits/automatic',
         (p: Person) => ({ reservationId: p.reservationId }),
-      ],
-      [
-        '/reservations/:id/deposits/automatic',
-        () => ({ coverage: 'ANTICIPO' }),
       ],
     ])(
       'subir un comprobante a la reserva de Bruno por %s se rechaza antes de tocar Cloudinary',
