@@ -1,5 +1,5 @@
 import { ReservationStatus } from '@prisma/client';
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../infrastructure/database/prisma.service';
 import { UpdateBusinessSettingsDto } from './dto/update-business-settings.dto';
 import { EventBusService } from '../common/events/event.service';
@@ -63,8 +63,20 @@ export class BusinessSettingsService {
     const saved = await this.prisma.client.$transaction(async (tx) => {
       const previous = await tx.businessSettings.findUnique({
         where: { id: SETTINGS_ID },
-        select: { slotHoldEnabled: true },
+        select: {
+          slotHoldEnabled: true,
+          slotHoldHours: true,
+          pendingCancelHours: true,
+        },
       });
+      const holdHours = dto.slotHoldHours ?? previous?.slotHoldHours ?? 12;
+      const cancelHours =
+        dto.pendingCancelHours ?? previous?.pendingCancelHours ?? 36;
+      if (cancelHours <= holdHours) {
+        throw new BadRequestException(
+          'Las horas totales para enviar el comprobante deben ser mayores que las horas que se aparta el cupo.',
+        );
+      }
       const row = await tx.businessSettings.upsert({
         where: { id: SETTINGS_ID },
         create: { id: SETTINGS_ID, ...data },

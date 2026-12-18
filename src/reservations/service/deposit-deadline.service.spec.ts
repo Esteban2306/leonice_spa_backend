@@ -180,4 +180,15 @@ describe('DepositDeadlineService.scheduleHoldFlow', () => {
     expect(enqueued).toHaveLength(1);
     expect(reminders).toHaveLength(0);
   });
+
+  it('si el cupo termina casi al plazo, igual recuerda antes de que empiece', async () => {
+    const { service, reminders } = buildFixture({});
+    const now = Date.now();
+    await service.scheduleHoldFlow('r1', {
+      slotHeldUntil: new Date(now + 4.9 * HOUR),
+      depositExpiresAt: new Date(now + 5 * HOUR),
+    });
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0].data).toMatchObject({ kind: 'BEFORE_START' });
+  });
 });

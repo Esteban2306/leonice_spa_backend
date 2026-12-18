@@ -10,6 +10,7 @@ import { EventBusService } from 'src/common/events/event.service';
 import { PrismaService } from 'src/infrastructure/database/prisma.service';
 import { AvailabilityRepository } from 'src/reservations/repositories/availability.repository';
 import { CreateReservationOrchestrator } from 'src/reservations/orchestrators/create-reservation.orchestrator';
+import { ReservationRescheduler } from 'src/reservations/service/reservation-rescheduler.service';
 import { ReservationsRepository } from 'src/reservations/repositories/reservations.repository';
 import { ReservationSettlementService } from 'src/reservations/service/reservation-settlement.service';
 import { ApproveDepositOrchestrator } from 'src/deposits/orchestrator/approve-deposit.orchestrator';
@@ -144,6 +145,25 @@ describe('Cupo con tiempo, fantasmas, tope y abono compartido', () => {
         .get(ReservationsRepository)
         .findExpiredPendingDepositIds(new Date(), 50);
       expect(expired).toContain(r.id);
+    });
+
+    it('reagendar recalcula el plazo con el reloj original: nunca pasa de la nueva hora', async () => {
+      await setSettings({ slotHoldEnabled: true, pendingCancelHours: 168 });
+      const rescheduler = moduleRef.get(ReservationRescheduler);
+      const { reservations } = await book(newClientDto(), futureSlot(5, 10));
+      const id = reservations[0].id;
+
+      const later = futureSlot(7, 10);
+      await rescheduler.execute(id, later);
+      expect((await row(id)).depositExpiresAt!.getTime()).toBe(later.getTime());
+
+      const earlier = futureSlot(4, 10);
+      await rescheduler.execute(id, earlier);
+      const r = await row(id);
+      expect(r.depositExpiresAt!.getTime()).toBe(earlier.getTime());
+      expect(
+        r.slotHeldUntil!.getTime() - r.depositClockStartedAt!.getTime(),
+      ).toBe(12 * HOUR);
     });
 
     it('mientras aparta el cupo lo ocupa; pasadas las 12 h lo libera', async () => {

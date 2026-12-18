@@ -128,7 +128,7 @@ export class DepositDeadlineService {
         'HOLD_ENDED',
         depositHoldReminderJobId(reservationId, depositExpiresAt),
       );
-    } else if (!slotHeldUntil) {
+    } else {
       await this.scheduleReminder(reservationId, depositExpiresAt);
     }
   }

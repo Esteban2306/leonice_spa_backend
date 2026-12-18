@@ -312,6 +312,15 @@ export class ReservationTimeoutsProcessor extends WorkerHost {
         return;
       }
 
+      if (reservation.checkedInAt) {
+        await this.skip(
+          type,
+          reservationId,
+          'La clienta ya hizo check-in: la resuelve el equipo',
+        );
+        return;
+      }
+
       if (!reservation.depositExpiresAt) {
         await this.skip(
           type,

@@ -164,6 +164,17 @@ describe('BusinessSettingsService.update', () => {
     });
   });
 
+  it('rechaza que las horas totales sean menores o iguales a las del cupo', async () => {
+    const { service, upsert } = build({});
+    await expect(
+      service.update({ slotHoldHours: 40, pendingCancelHours: 36 }),
+    ).rejects.toThrow('mayores');
+    await expect(service.update({ slotHoldHours: 36 })).rejects.toThrow(
+      'mayores',
+    );
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
   it('solo al pasar de encendido a apagado: cualquier otro guardado no toca las citas', async () => {
     for (const [previous, dto] of [
       [{ slotHoldEnabled: false }, { slotHoldEnabled: false }],

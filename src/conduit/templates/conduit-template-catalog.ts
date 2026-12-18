@@ -259,7 +259,7 @@ export const CONDUIT_TEMPLATE_CATALOG: readonly ConduitTemplateDefinition[] = [
       '',
       'Tu cita de *{{tratamiento}}* del *{{fecha}}* está pendiente del abono. Para apartar tu cupo, envíanos por aquí la foto del comprobante.',
       '',
-      'Si ya lo pagaste, mándanosla y la dejamos firme. Si necesitas otra fecha, cuéntanos y te ayudamos.',
+      'Si ya lo pagaste, mándanosla y la revisamos para confirmarte. Si necesitas otra fecha, cuéntanos y te ayudamos.',
     ].join('\n'),
   },
   {

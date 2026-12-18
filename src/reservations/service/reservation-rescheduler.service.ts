@@ -10,6 +10,10 @@ import { AvailabilityRepository } from '../repositories/availability.repository'
 import { ReservationsRepository } from '../repositories/reservations.repository';
 import { NO_SHOW_GRACE_MS } from '../domain/reservation-timing.constants';
 import { placementRejectionException } from '../domain/placement-rejection.exception';
+import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { computeDepositDeadlines } from '../domain/slot-holding';
+import { DepositDeadlineService } from './deposit-deadline.service';
+import { readSlotHoldConfig } from './reservation-flow-settings';
 import { PlacementCheckService } from './placement-check.service';
 import { AppException } from '../../common/errors/app.exception';
 import type { ErrorCode } from '../../common/errors/error-catalog';
@@ -40,6 +44,8 @@ export class ReservationRescheduler {
     private readonly placementCheck: PlacementCheckService,
     @InjectQueue(QUEUE_NAMES.RESERVATION_TIMEOUTS)
     private readonly timeoutsQueue: Queue,
+    private readonly prisma: PrismaService,
+    private readonly depositDeadline: DepositDeadlineService,
   ) {}
 
   async execute(
@@ -50,6 +56,7 @@ export class ReservationRescheduler {
     if (!initial) throw new NotFoundException('Reserva no encontrada');
     this.assertReschedulable(initial, initial.status);
 
+    const holdConfig = await readSlotHoldConfig(this.prisma);
     const outcome = await this.availabilityRepository.withCategoryLock(
       initial.categoryId,
       newScheduledStart,
@@ -94,24 +101,25 @@ export class ReservationRescheduler {
           throw new AppException(RESCHEDULE_ERROR_CODES.CONCURRENT_CHANGE);
         }
 
-        // El reloj del abono no se reinicia al reagendar. Si la nueva hora cae
-        // antes de que termine el cupo apartado, la cita nunca pasa a fantasma.
-        const heldPastStart =
-          !!current.slotHeldUntil &&
-          newScheduledStart.getTime() <= current.slotHeldUntil.getTime();
-        // Sin comprobante, la cita se cancela a más tardar cuando empieza.
-        const expiresPastStart =
+        // El reloj del abono no se reinicia al reagendar: los plazos se
+        // recalculan con la misma hora de inicio del reloj y la nueva hora de la
+        // cita (el plazo nunca pasa de la hora de la cita ni se queda en la vieja).
+        if (
+          holdConfig.enabled &&
           current.status === ReservationStatus.PENDIENTE_DEPOSITO &&
-          !!current.depositExpiresAt &&
-          newScheduledStart.getTime() < current.depositExpiresAt.getTime();
-        if (heldPastStart || expiresPastStart) {
+          current.depositClockStartedAt &&
+          current.depositExpiresAt
+        ) {
+          const next = computeDepositDeadlines(
+            current.depositClockStartedAt,
+            newScheduledStart,
+            holdConfig,
+          );
           await tx.reservation.update({
             where: { id: current.id },
             data: {
-              ...(heldPastStart ? { slotHeldUntil: null } : {}),
-              ...(expiresPastStart
-                ? { depositExpiresAt: newScheduledStart }
-                : {}),
+              slotHeldUntil: next.slotHeldUntil,
+              depositExpiresAt: next.depositExpiresAt,
             },
           });
         }
@@ -128,6 +136,19 @@ export class ReservationRescheduler {
         };
       },
     );
+
+    const rescheduled = outcome.reservation;
+    if (
+      rescheduled.status === ReservationStatus.PENDIENTE_DEPOSITO &&
+      rescheduled.depositExpiresAt &&
+      holdConfig.enabled
+    ) {
+      // Los avisos y la cancelación se programan con los plazos nuevos.
+      await this.depositDeadline.scheduleHoldFlow(rescheduled.id, {
+        slotHeldUntil: rescheduled.slotHeldUntil ?? null,
+        depositExpiresAt: rescheduled.depositExpiresAt,
+      });
+    }
 
     if (outcome.reservation.status === ReservationStatus.CONFIRMADA) {
       await this.scheduleNoShowCheck(

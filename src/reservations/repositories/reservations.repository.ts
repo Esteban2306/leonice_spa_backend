@@ -22,7 +22,7 @@ import {
   SCHEDULE_ORDER,
 } from './reservation.selects';
 
-import { SAME_CONVERSATION_WINDOW_MS } from '../../deposits/domain/allocate-transfer';
+import { SAME_CONVERSATION_WINDOW_MS } from '../domain/same-conversation';
 
 type PrismaClientOrTx = PrismaClient | Prisma.TransactionClient;
 
@@ -238,6 +238,10 @@ export class ReservationsRepository {
       where: {
         status: ReservationStatus.PENDIENTE_DEPOSITO,
         depositExpiresAt: { lt: now },
+        // Quien ya hizo check-in no se cancela. Y el barrido solo alcanza citas
+        // recientes: las muy viejas sin plazo cumplido ya las resolvió el no-show.
+        checkedInAt: null,
+        scheduledStart: { gt: new Date(now.getTime() - 6 * 3_600_000) },
         deposit: {
           none: { status: DepositStatus.PENDIENTE, imageUrl: { not: null } },
         },

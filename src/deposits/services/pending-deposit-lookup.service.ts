@@ -3,7 +3,7 @@ import { CancellationSource, ReservationStatus } from '@prisma/client';
 import { ClientsRepository } from '../../clients/repositories/clients.repository';
 import { normalizePhone } from '../../clients/utils/normalize-phone.util';
 import { DomainException } from '../../common/exceptions/domain.exception';
-import { SAME_CONVERSATION_WINDOW_MS } from '../domain/allocate-transfer';
+import { SAME_CONVERSATION_WINDOW_MS } from '../../reservations/domain/same-conversation';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 
 export interface PendingDepositCandidate {
