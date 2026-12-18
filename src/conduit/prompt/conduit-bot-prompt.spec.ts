@@ -61,8 +61,11 @@ describe('prompt del asistente de Leonice', () => {
   it('si no sabe qué le conviene, una profesional del equipo responde; con productos le da las dos opciones', () => {
     const t = CONDUIT_BOT_PROMPT_TEMPLATE;
     expect(t).toContain('Si no sabe qué servicio le conviene');
-    expect(t).toContain('o te envíe una foto');
-    expect(t).toContain('consultar_al_equipo');
+    expect(t).toContain(
+      'en ese turno consultar_al_equipo con lo que contó, sin esperar la foto',
+    );
+    expect(t).toContain('completo de largo y ancho');
+    expect(t).toContain('no lo recomiendes tú ni uses recomendar_para');
     expect(t).toContain('ofrécele siempre las dos opciones');
     const treatment = CONDUIT_INTENT_CATALOG.find(
       (i) => i.key === 'treatment_question',
@@ -292,7 +295,10 @@ describe('prompt del asistente de Leonice', () => {
 
   it('recomienda con recomendar_para, ofrece cupos sin preguntar el día y no habla de cómo funciona por dentro', () => {
     expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
-      'recomendar_para con lo que contó, y recomienda solo lo que devuelva',
+      'recomendar_para con lo que contó y recomienda solo los productos o kits que devuelva',
+    );
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
+      'El servicio que traiga no lo recomiendes tú',
     );
     expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
       'nunca le preguntes qué día quiere',

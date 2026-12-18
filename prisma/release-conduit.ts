@@ -267,6 +267,28 @@ export const STALLED_CHAT_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const PHOTO_REQUEST_RULE_RELEASE: ReleaseManifest = {
+  id: '2026-12-15-regla-pedido-foto',
+  intents: ['rule.photo_request'],
+  tools: [],
+  templates: [],
+  prompt: false,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
+export const SERVICE_RECOMMENDATION_RELEASE: ReleaseManifest = {
+  id: '2026-12-16-recomendacion-servicio',
+  intents: ['treatment_question', 'rule.team_wait', 'rule.conversation_end'],
+  tools: [],
+  templates: [],
+  prompt: true,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const DEPOSIT_AND_HOLD_RELEASE: ReleaseManifest = {
   id: '2026-12-18-abono-y-cupo',
   intents: [],
@@ -297,6 +319,8 @@ export const RELEASES: readonly ReleaseManifest[] = [
   // No va al final: la entrega por defecto sigue siendo la del bot. Esta se
   // elige con CONDUIT_RELEASE_ID.
   STALLED_CHAT_RELEASE,
+  PHOTO_REQUEST_RULE_RELEASE,
+  SERVICE_RECOMMENDATION_RELEASE,
   EXTERNAL_AGENDA_RELEASE,
   DEPOSIT_AND_HOLD_RELEASE,
 ];

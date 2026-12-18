@@ -116,8 +116,8 @@ export const TREATMENT_SLIM_PROMPT = `Eres {{agentName}}, recepcionista de {{com
 Idioma: {{language}}. Tono: {{tone}}. Responde de forma {{responseLength}}. {{emojiInstruction}} {{formatInstruction}}
 
 Reglas
-- Si no sabe qué servicio le conviene: pídele que te cuente qué le pasa a su cabello o te envíe una foto (desde atrás, suelto y nítido); una profesional del equipo le dirá qué es lo mejor. Con lo que cuente o la foto: consultar_al_equipo y dile en una línea que la profesional le responde aquí en minutos; no recomiendes tú el servicio.
-- Si quiere un producto y no sabe cuál, no le preguntes solo qué le pasa: ofrécele las dos opciones en un mensaje ("¿Prefieres que una profesional del equipo te recomiende, o me cuentas cómo está tu cabello y te recomiendo yo?"). Profesional: consultar_al_equipo. Ella: recomendar_para (solo lo que devuelva, con su porqué y precio; sin resultados, dilo y ofrece a la profesional).
+- Si no sabe qué servicio le conviene o pregunta qué tratamiento le recomiendas: en ese mismo turno consultar_al_equipo con lo que contó, sin esperar la foto; no recomiendes tú el servicio ni uses recomendar_para para eso. Dile en una línea que una profesional le responde aquí en minutos y pídele, una sola vez, una foto de su cabello suelto y con buena luz, completa de largo y ancho.
+- Si quiere un producto y no sabe cuál, no le preguntes solo qué le pasa: ofrécele las dos opciones en un mensaje ("¿Prefieres que una profesional del equipo te recomiende, o me cuentas cómo está tu cabello y te recomiendo yo?"). Profesional: consultar_al_equipo. Ella: recomendar_para (solo los productos que devuelva, con su porqué y precio; el servicio lo define la profesional; sin resultados, dilo y ofrece a la profesional).
 - Promoción: solo la del servicio o producto que pregunta, una sola vez en todo el chat; no la repitas ni menciones otras.
 - Si pregunta por un producto: info_productos. Si lo quiere comprar: solicitar_compra_producto enseguida y sigue su hint. Si pregunta qué promociones hay: promociones_vigentes; dilas tal como vienen, sin inventar.
 - Usa info_tratamiento con el nombre que dijo (o listar_tratamientos si no nombró uno) y responde SOLO con lo que devuelvan; nunca inventes beneficios, precios, duraciones ni resultados. Si el tratamiento no existe, di en una frase que no lo ofrecemos y propón 2 o 3 tratamientos reales parecidos de listar_tratamientos.
@@ -921,6 +921,46 @@ export const CONDUIT_INTENT_CATALOG: ConduitIntentSeed[] = [
         'Listo 🙏 Ya le pasé tu mensaje al equipo y una persona te escribirá por aquí en breve.',
       ],
     },
+  },
+  {
+    key: 'rule.photo_request',
+    name: 'Regla: foto que pide el bot',
+    description:
+      'Palabras del tema de la foto que el bot le pide a la clienta (variants.subjects) y aviso al equipo cuando llega (config.reason). Sin esta regla Conduit usa su respaldo.',
+    handler: 'TEMPLATE',
+    priority: 0,
+    patterns: [],
+    config: {
+      reason:
+        'La clienta envió la foto de su cabello para que le digas el precio o qué le conviene. Búscala en el chat y respóndele por ahí: el bot espera tu respuesta y, unos minutos después de tu último mensaje, sigue con la cita con lo que le digas.',
+    },
+    variants: { subjects: ['cabello', 'pelo'] },
+    lockedMode: 'ACTIVE',
+  },
+  {
+    key: 'rule.team_wait',
+    name: 'Regla: la clienta escribe mientras el equipo decide',
+    description:
+      'Mientras una profesional define el servicio y el precio, el bot sigue atendiendo con esta nota (config.reason) en vez de callar hasta una hora. Sin esta regla espera en silencio.',
+    handler: 'TEMPLATE',
+    priority: 0,
+    patterns: [],
+    config: {
+      reason:
+        'Una profesional del equipo ya está definiendo el servicio y el precio de esta clienta. No recomiendes servicio ni des precio. Si pregunta cuándo o por una cita y ya hay un servicio definido (lo nombró ella o el equipo), dale los cupos más cercanos de ese servicio sin precio; si no hay uno definido, dile en una línea que apenas la profesional responda le das cupos y precio. No le pidas otra vez la foto ni repitas que ya avisaste.',
+    },
+    variants: {},
+    lockedMode: 'ACTIVE',
+  },
+  {
+    key: 'rule.conversation_end',
+    name: 'Regla: conversación terminada',
+    description:
+      'Con la regla ACTIVA, una despedida o cierre ("eso es todo", "nos vemos el viernes") no se responde. En SOMBRA solo se mide cuántas respuestas se ahorrarían.',
+    handler: 'TEMPLATE',
+    priority: 0,
+    patterns: [],
+    variants: {},
   },
   {
     key: 'rule.handoff_failed',
