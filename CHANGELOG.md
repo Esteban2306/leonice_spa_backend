@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- Cita sin comprobante: el plazo nunca pasa de la hora de la cita. Si no llega el comprobante, se cancela cuando empieza (antes quedaba para el no-show). Una cita que el equipo guarda con «Guardar cita» queda CONFIRMADA y pasa a esperar el check-in. Al reagendar, el plazo se recorta a la nueva hora si es antes.
+- Un comprobante solo puede pagar varias citas si se agendaron en la misma conversación (con menos de 2 horas entre sí). Con varias citas pendientes, `depositos_pendientes` marca `bookedTogether` y el bot nombra las citas y pregunta para cuál es el abono. El prompt del bot lo dice así.
+- Recordatorio del anticipo cambiado (un solo recordatorio por cita, mismo interruptor `depositReminderEnabled`): con la cita cerca, 30 minutos antes de que empiece; con tiempo de sobra, al pasar las horas del cupo apartado, con la plantilla nueva `leonice_recordatorio_apartar_cupo` (sin hablar de fantasmas). Entrega de Conduit nueva: `2026-12-18-abono-y-cupo` (prompt + esa plantilla).
 - `GET /reservations` acepta `statuses` (estados separados por coma) además de `status`. El panel de inicio lo usa para listar las citas de hoy por atender.
 - El calendario del panel devuelve `paymentRecorded` por cita, para mostrar "Por cobrar" en una cita completada sin cobro.
 - Cierre automático de citas (interruptor `autoCompleteEnabled`, por defecto `false`): una cita con check-in (CITA_EN_CURSO) se completa sola 30 minutos después de su hora de fin. Solo cambia el estado y avisa `reservation.completed`; no registra cobro. Terminar a mano sigue igual, y si la cita ya estaba completada sin cobro, "terminar" registra solo el cobro (sin repetir el cierre). Una cita sin check-in sigue pasando a no-show como antes.

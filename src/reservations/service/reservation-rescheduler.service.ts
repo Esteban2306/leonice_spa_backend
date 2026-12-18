@@ -96,13 +96,23 @@ export class ReservationRescheduler {
 
         // El reloj del abono no se reinicia al reagendar. Si la nueva hora cae
         // antes de que termine el cupo apartado, la cita nunca pasa a fantasma.
-        if (
-          current.slotHeldUntil &&
-          newScheduledStart.getTime() <= current.slotHeldUntil.getTime()
-        ) {
+        const heldPastStart =
+          !!current.slotHeldUntil &&
+          newScheduledStart.getTime() <= current.slotHeldUntil.getTime();
+        // Sin comprobante, la cita se cancela a más tardar cuando empieza.
+        const expiresPastStart =
+          current.status === ReservationStatus.PENDIENTE_DEPOSITO &&
+          !!current.depositExpiresAt &&
+          newScheduledStart.getTime() < current.depositExpiresAt.getTime();
+        if (heldPastStart || expiresPastStart) {
           await tx.reservation.update({
             where: { id: current.id },
-            data: { slotHeldUntil: null },
+            data: {
+              ...(heldPastStart ? { slotHeldUntil: null } : {}),
+              ...(expiresPastStart
+                ? { depositExpiresAt: newScheduledStart }
+                : {}),
+            },
           });
         }
 

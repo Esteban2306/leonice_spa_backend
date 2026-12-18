@@ -247,6 +247,22 @@ export const CONDUIT_TEMPLATE_CATALOG: readonly ConduitTemplateDefinition[] = [
     ].join('\n'),
   },
   {
+    code: 'CLIENT_DEPOSIT_HOLD_REMINDER',
+    envKey: 'CONDUIT_TEMPLATE_CLIENT_DEPOSIT_HOLD_REMINDER',
+    name: 'leonice_recordatorio_apartar_cupo',
+    description:
+      'Recuerda a la clienta, pasadas las horas del cupo apartado, que debe enviar el abono para apartar su cupo.',
+    audience: 'CLIENT',
+    variables: ['nombre', 'tratamiento', 'fecha'],
+    body: [
+      'Hola {{nombre}} 🌿',
+      '',
+      'Tu cita de *{{tratamiento}}* del *{{fecha}}* está pendiente del abono. Para apartar tu cupo, envíanos por aquí la foto del comprobante.',
+      '',
+      'Si ya lo pagaste, mándanosla y la dejamos firme. Si necesitas otra fecha, cuéntanos y te ayudamos.',
+    ].join('\n'),
+  },
+  {
     code: 'CLIENT_LEAD_FOLLOW_UP',
     envKey: 'CONDUIT_TEMPLATE_CLIENT_LEAD_FOLLOW_UP',
     name: 'leonice_seguimiento_interesada',

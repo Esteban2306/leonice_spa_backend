@@ -26,6 +26,14 @@ describe('computeDepositDeadlines', () => {
     ).toBeNull();
   });
 
+  it('el plazo total nunca pasa de la hora de la cita', () => {
+    const clock = new Date('2026-12-01T10:00:00.000Z');
+    const start = new Date('2026-12-02T01:00:00.000Z'); // 15 h después
+    const out = computeDepositDeadlines(clock, start, settings);
+    expect(out.depositExpiresAt).toEqual(start);
+    expect(out.slotHeldUntil).toEqual(new Date('2026-12-01T22:00:00.000Z'));
+  });
+
   it('respeta las horas configuradas', () => {
     const start = new Date(clock.getTime() + 10 * 24 * H);
     const d = computeDepositDeadlines(clock, start, {

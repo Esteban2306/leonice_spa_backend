@@ -10,6 +10,7 @@ import { EventBusService } from 'src/common/events/event.service';
 import { PrismaService } from 'src/infrastructure/database/prisma.service';
 import { AvailabilityRepository } from 'src/reservations/repositories/availability.repository';
 import { CreateReservationOrchestrator } from 'src/reservations/orchestrators/create-reservation.orchestrator';
+import { ReservationsRepository } from 'src/reservations/repositories/reservations.repository';
 import { ReservationSettlementService } from 'src/reservations/service/reservation-settlement.service';
 import { ApproveDepositOrchestrator } from 'src/deposits/orchestrator/approve-deposit.orchestrator';
 import {
@@ -121,6 +122,28 @@ describe('Cupo con tiempo, fantasmas, tope y abono compartido', () => {
       expect(
         fakeQueues.timeouts.jobs.filter((j) => j.name === 'deposito-timeout'),
       ).toHaveLength(1);
+    });
+
+    it('el plazo nunca pasa de la hora de la cita: sin comprobante se cancela al empezar', async () => {
+      await setSettings({ slotHoldEnabled: true, pendingCancelHours: 168 });
+      const start = futureSlot(3, 10);
+      const { reservations } = await book(newClientDto(), start);
+      const r = await row(reservations[0].id);
+      expect(r.depositExpiresAt!.getTime()).toBe(start.getTime());
+
+      // Al llegar la hora de la cita el barrido la encuentra vencida y la cancela.
+      await prisma.client.reservation.update({
+        where: { id: r.id },
+        data: {
+          scheduledStart: new Date(Date.now() - 60_000),
+          scheduledEnd: new Date(Date.now() + 3_600_000),
+          depositExpiresAt: new Date(Date.now() - 60_000),
+        },
+      });
+      const expired = await moduleRef
+        .get(ReservationsRepository)
+        .findExpiredPendingDepositIds(new Date(), 50);
+      expect(expired).toContain(r.id);
     });
 
     it('mientras aparta el cupo lo ocupa; pasadas las 12 h lo libera', async () => {
@@ -399,6 +422,25 @@ describe('Cupo con tiempo, fantasmas, tope y abono compartido', () => {
       expect(sb.advanceShared).toBe(false);
       expect(sa.advance).toBe(100);
       expect(sb.advance).toBe(100);
+    });
+
+    it('un comprobante no paga una cita agendada en otra conversación', async () => {
+      const { a, b } = await twoBookings();
+      await prisma.client.reservation.update({
+        where: { id: b },
+        data: { createdAt: new Date(Date.now() - 3 * 24 * HOUR) },
+      });
+      await addProof(a);
+      await approve.executeTransfer({
+        reservationId: a,
+        amount: 200,
+        minimum: 35,
+      });
+      expect((await row(a)).status).toBe(ReservationStatus.CONFIRMADA);
+      expect((await row(b)).status).toBe(ReservationStatus.PENDIENTE_DEPOSITO);
+      const deposits = await prisma.client.depositRecord.findMany();
+      expect(deposits).toHaveLength(1);
+      expect(Number(deposits[0].amount)).toBe(200);
     });
 
     it('con solo el monto de una cita, la otra sigue pendiente', async () => {

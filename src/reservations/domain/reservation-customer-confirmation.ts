@@ -25,10 +25,10 @@ const end = (text: string): string => (text.endsWith('.') ? text : `${text}.`);
 const firstName = (name: string): string =>
   name.trim().split(/\s+/)[0] ?? name.trim();
 
-export interface DepositTimeLimits {
-  slotHoldHours: number;
-  pendingCancelHours: number;
-}
+export type DepositTimeLimits =
+  | { slotHoldHours: number; pendingCancelHours: number }
+  /** La cita empieza antes de que pase el cupo apartado: el comprobante vale hasta que empiece. */
+  | { untilStart: true };
 
 function statusSentence(
   status: ReservationStatus,
@@ -38,8 +38,11 @@ function statusSentence(
     case ReservationStatus.CONFIRMADA:
       return ' Queda confirmada.';
     case ReservationStatus.PENDIENTE_DEPOSITO:
+      if (limits && 'untilStart' in limits) {
+        return ' Queda pendiente del abono: envía el comprobante antes de que empiece la cita; si no llega a tiempo, la cita se cancela.';
+      }
       return limits
-        ? ` Queda pendiente del abono: tu horario queda apartado ${limits.slotHoldHours} horas y tienes ${limits.pendingCancelHours} horas para enviar el comprobante; si no llega a tiempo, la cita no se confirma.`
+        ? ` Queda pendiente del abono: tu horario queda apartado ${limits.slotHoldHours} horas y tienes ${limits.pendingCancelHours} horas para enviar el comprobante; si no llega a tiempo, la cita se cancela.`
         : ' Queda pendiente del abono para quedar confirmada.';
     case ReservationStatus.PENDIENTE_VALORACION:
       return ' Queda pendiente de la valoración.';

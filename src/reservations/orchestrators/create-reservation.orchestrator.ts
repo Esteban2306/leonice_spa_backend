@@ -283,10 +283,10 @@ export class CreateReservationOrchestrator {
 
     for (const reservation of reservations) {
       if (reservation.depositExpiresAt) {
-        await this.depositDeadline.scheduleCancellation(
-          reservation.id,
-          reservation.depositExpiresAt,
-        );
+        await this.depositDeadline.scheduleHoldFlow(reservation.id, {
+          slotHeldUntil: reservation.slotHeldUntil ?? null,
+          depositExpiresAt: reservation.depositExpiresAt,
+        });
       }
     }
 
@@ -330,13 +330,16 @@ export class CreateReservationOrchestrator {
         segments: resolvedSegments,
         status: reservations[0].status,
         dependentName: dependent?.name,
-        depositLimits:
-          reservations[0].slotHeldUntil && slotHold.enabled
+        depositLimits: !slotHold.enabled
+          ? undefined
+          : reservations[0].slotHeldUntil
             ? {
                 slotHoldHours: slotHold.slotHoldHours,
                 pendingCancelHours: slotHold.pendingCancelHours,
               }
-            : undefined,
+            : reservations[0].depositExpiresAt
+              ? { untilStart: true }
+              : undefined,
       }),
       creditAppliedReservationIds: creditAppliedIds,
     };

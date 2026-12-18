@@ -205,6 +205,7 @@ export class ApproveDepositOrchestrator {
       const pending = await this.reservationsRepository.findPendingForTransfer(
         anchor.clientId,
         now,
+        anchor.createdAt,
         tx,
       );
       await this.availabilityRepository.lockSlots(

@@ -191,8 +191,12 @@ describe('prompt del asistente de Leonice', () => {
     );
     expect(t).toMatch(/INVALID: no llames registrar_comprobante_automatico/);
     expect(t).toMatch(
-      /VALID, NEEDS_REVIEW, ERROR o sin esa línea: registrar_comprobante_automatico/,
+      /VALID, NEEDS_REVIEW, ERROR o sin esa línea: con una sola cita pendiente, registrar_comprobante_automatico/,
     );
+    expect(t).toMatch(
+      /con varias, nómbralas .* y pregunta para cuál es el abono/,
+    );
+    expect(t).toMatch(/con varias citas pendientes, pregunta para cuál/);
     expect(t).toMatch(/UNREADABLE/);
     expect(t).toMatch(/NOT_APPLICABLE/);
     expect(t).toMatch(/pasar_a_persona/);
@@ -506,7 +510,7 @@ describe('prompt del asistente de Leonice', () => {
   });
 
   it('es corto: cabe en el bloque cacheable sin pesar en cada turno', () => {
-    expect(CONDUIT_BOT_PROMPT_TEMPLATE.length).toBeLessThan(21800);
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE.length).toBeLessThan(22100);
   });
 
   it('los ajustes dan margen al razonamiento y están dentro de los límites de Conduit', () => {

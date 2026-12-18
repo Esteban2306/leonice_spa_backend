@@ -3,6 +3,7 @@ import { CancellationSource, ReservationStatus } from '@prisma/client';
 import { ClientsRepository } from '../../clients/repositories/clients.repository';
 import { normalizePhone } from '../../clients/utils/normalize-phone.util';
 import { DomainException } from '../../common/exceptions/domain.exception';
+import { SAME_CONVERSATION_WINDOW_MS } from '../domain/allocate-transfer';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 
 export interface PendingDepositCandidate {
@@ -12,6 +13,8 @@ export interface PendingDepositCandidate {
   appointment: string;
   finalPrice: string;
   forThisDeposit: boolean;
+  /** Agendada en la misma conversación que la más reciente: un comprobante puede pagar ambas. */
+  bookedTogether: boolean;
 }
 
 export interface ReleasedReservation {
@@ -66,6 +69,7 @@ export class PendingDepositLookupService {
         },
         select: {
           id: true,
+          createdAt: true,
           scheduledStart: true,
           finalPrice: true,
           treatment: { select: { name: true } },
@@ -105,6 +109,9 @@ export class PendingDepositLookupService {
         appointment: label(r.scheduledStart) as string,
         finalPrice: r.finalPrice.toString(),
         forThisDeposit: index === 0,
+        bookedTogether:
+          Math.abs(r.createdAt.getTime() - pending[0].createdAt.getTime()) <=
+          SAME_CONVERSATION_WINDOW_MS,
       })),
       releasedForMissingDeposit:
         pending.length === 0 && released

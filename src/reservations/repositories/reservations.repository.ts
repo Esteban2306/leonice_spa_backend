@@ -22,6 +22,8 @@ import {
   SCHEDULE_ORDER,
 } from './reservation.selects';
 
+import { SAME_CONVERSATION_WINDOW_MS } from '../../deposits/domain/allocate-transfer';
+
 type PrismaClientOrTx = PrismaClient | Prisma.TransactionClient;
 
 interface UpdateStatusData {
@@ -99,11 +101,13 @@ export class ReservationsRepository {
 
   /**
    * Citas de la clienta que una transferencia puede pagar: pendientes de abono,
-   * futuras, sin abono confirmado ni comprobante propio por revisar.
+   * futuras, sin abono confirmado ni comprobante propio por revisar y
+   * agendadas en la misma conversación que la cita del comprobante.
    */
   findPendingForTransfer(
     clientId: string,
     now: Date,
+    bookedNear: Date,
     client: PrismaClientOrTx = this.prisma.client,
   ) {
     return client.reservation.findMany({
@@ -111,6 +115,10 @@ export class ReservationsRepository {
         clientId,
         status: ReservationStatus.PENDIENTE_DEPOSITO,
         scheduledStart: { gt: now },
+        createdAt: {
+          gte: new Date(bookedNear.getTime() - SAME_CONVERSATION_WINDOW_MS),
+          lte: new Date(bookedNear.getTime() + SAME_CONVERSATION_WINDOW_MS),
+        },
         coveredByDepositId: null,
         deposit: {
           none: {
@@ -230,8 +238,6 @@ export class ReservationsRepository {
       where: {
         status: ReservationStatus.PENDIENTE_DEPOSITO,
         depositExpiresAt: { lt: now },
-        // Una cita que ya empezó la resuelve el barrido de no-show, no el de plazo.
-        scheduledStart: { gt: now },
         deposit: {
           none: { status: DepositStatus.PENDIENTE, imageUrl: { not: null } },
         },

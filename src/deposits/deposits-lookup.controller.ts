@@ -33,6 +33,9 @@ import { FindClientCreditsQueryDto } from './dto/find-client-credits-query.dto';
 export const DEPOSIT_PENDING_HINT =
   'Si dice que pagará o enviará el anticipo, aunque sea días después de agendar: dile que sí, que ese abono es para su cita forThisDeposit (servicio y appointment) y que te envíe aquí la foto del comprobante, recordándole el plazo que diga plazo en info_negocio (si no hay plazo, sin presionarla). Con la foto, registrar_comprobante_automatico con ese reservationId.';
 
+export const DEPOSIT_PENDING_MANY_HINT =
+  'Tiene varias citas esperando anticipo (candidates). Antes de registrar nada, nómbraselas con servicio, día y hora y pregúntale para cuál es el abono; con su respuesta, registrar_comprobante_automatico con el reservationId de esa cita. Si agendó varias juntas en esta conversación (bookedTogether) y su comprobante cubre más de un anticipo, el sistema las confirma todas con ese mismo comprobante; las demás citas no se tocan. Recuérdale el plazo que diga plazo en info_negocio (si no hay plazo, sin presionarla).';
+
 export const RELEASED_HINT =
   'No tiene citas esperando anticipo, pero su cita releasedForMissingDeposit se liberó porque faltaba el anticipo: díselo con amabilidad, sin culparla. Si ya pagó o envía el comprobante, pasar_a_persona (motivo: pagó el anticipo de una cita liberada) para que el equipo la reactive. Si aún no paga, ofrécele volver a apartar ese mismo horario si sigue libre (consultar_disponibilidad) u otro cupo.';
 
@@ -51,7 +54,8 @@ function depositHint(deposits: {
   candidates: unknown[];
   releasedForMissingDeposit: unknown;
 }): string | null {
-  if (deposits.candidates.length > 0) return DEPOSIT_PENDING_HINT;
+  if (deposits.candidates.length > 1) return DEPOSIT_PENDING_MANY_HINT;
+  if (deposits.candidates.length === 1) return DEPOSIT_PENDING_HINT;
   return deposits.releasedForMissingDeposit ? RELEASED_HINT : null;
 }
 

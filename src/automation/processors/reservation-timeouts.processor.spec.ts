@@ -170,17 +170,15 @@ describe('ReservationTimeoutsProcessor', () => {
     expect(logged[0]?.reason).toContain('comprobante');
   });
 
-  it('no cancela por plazo una cita que ya empezó (la resuelve el no-show)', async () => {
-    const { processor, cancelCalls, logged } = buildFixture(
+  it('cancela una cita que ya empezó si nunca llegó el comprobante', async () => {
+    const { processor, cancelCalls } = buildFixture(
       ReservationStatus.PENDIENTE_DEPOSITO,
       { scheduledStart: new Date(Date.now() - 60_000) },
     );
 
     await processor.process(buildJob(JOB_NAMES.DEPOSITO_TIMEOUT));
 
-    expect(cancelCalls).toHaveLength(0);
-    expect(logged[0]?.result).toBe(AutomationExecutionResult.SKIPPED);
-    expect(logged[0]?.reason).toContain('no-show');
+    expect(cancelCalls).toHaveLength(1);
   });
 
   it('no cancela una reserva sin plazo de depósito (revivida)', async () => {

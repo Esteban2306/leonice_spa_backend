@@ -324,7 +324,7 @@ describe('regla de tiempo del anticipo', () => {
     );
     expect(info.depositDeadline).toContain('12 horas');
     expect(info.depositDeadline).toContain('36 horas');
-    expect(info.depositDeadline).toContain('no se confirma');
+    expect(info.depositDeadline).toContain('se cancela');
     expect(info.depositPolicy).toContain('El anticipo no es reembolsable.');
     expect(info.depositPolicy).toContain('se libera');
   });

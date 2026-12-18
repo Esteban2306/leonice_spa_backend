@@ -16,7 +16,7 @@ export interface DepositDeadlines {
   depositClockStartedAt: Date;
   /** Fin del cupo apartado; nulo si la cita empieza antes (nunca es fantasma). */
   slotHeldUntil: Date | null;
-  /** Fin del plazo total: si no llega el comprobante, la cita se cancela. */
+  /** Fin del plazo total (o la hora de la cita, si es antes): sin comprobante, se cancela. */
   depositExpiresAt: Date;
 }
 
@@ -38,8 +38,12 @@ export function computeDepositDeadlines(
     depositClockStartedAt: clock,
     slotHeldUntil:
       heldUntil.getTime() < scheduledStart.getTime() ? heldUntil : null,
+    // Sin comprobante, la cita se cancela a más tardar cuando empieza.
     depositExpiresAt: new Date(
-      clock.getTime() + settings.pendingCancelHours * HOUR_MS,
+      Math.min(
+        clock.getTime() + settings.pendingCancelHours * HOUR_MS,
+        scheduledStart.getTime(),
+      ),
     ),
   };
 }

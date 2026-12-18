@@ -21,6 +21,7 @@ const buildFixture = (options: {
 }) => {
   const updates: Array<{ id: string; previous: Date; next: Date }> = [];
   const enqueued: Array<{ name: string; delay: number | undefined }> = [];
+  const reminders: Array<{ name: string; data: unknown; delay?: number }> = [];
 
   const reservationsRepository = {
     findDepositDeadlinesRunningDuring: () =>
@@ -46,9 +47,14 @@ const buildFixture = (options: {
   const service = new DepositDeadlineService(
     reservationsRepository as unknown as ReservationsRepository,
     queue as unknown as Queue,
-    { add: () => Promise.resolve({}) } as unknown as Queue,
+    {
+      add: (name: string, data: unknown, opts?: { delay?: number }) => {
+        reminders.push({ name, data, delay: opts?.delay });
+        return Promise.resolve({});
+      },
+    } as unknown as Queue,
   );
-  return { service, updates, enqueued };
+  return { service, updates, enqueued, reminders };
 };
 
 const tx = {} as Prisma.TransactionClient;
@@ -132,5 +138,46 @@ describe('DepositDeadlineService.scheduleTimeout', () => {
     await expect(
       service.scheduleTimeout('r1', new Date()),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('DepositDeadlineService.scheduleHoldFlow', () => {
+  const HOUR = 3_600_000;
+
+  it('con tiempo de sobra: cancelación al plazo y un recordatorio al pasar el cupo', async () => {
+    const { service, enqueued, reminders } = buildFixture({});
+    const now = Date.now();
+    await service.scheduleHoldFlow('r1', {
+      slotHeldUntil: new Date(now + 12 * HOUR),
+      depositExpiresAt: new Date(now + 36 * HOUR),
+    });
+    expect(enqueued).toHaveLength(1);
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0].data).toMatchObject({ kind: 'HOLD_ENDED' });
+    expect(reminders[0].delay).toBeGreaterThan(11.9 * HOUR);
+    expect(reminders[0].delay).toBeLessThan(12.1 * HOUR);
+  });
+
+  it('con la cita cerca: un recordatorio 30 minutos antes de que empiece', async () => {
+    const { service, reminders } = buildFixture({});
+    const now = Date.now();
+    await service.scheduleHoldFlow('r1', {
+      slotHeldUntil: null,
+      depositExpiresAt: new Date(now + 5 * HOUR),
+    });
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0].data).toMatchObject({ kind: 'BEFORE_START' });
+    expect(reminders[0].delay).toBeGreaterThan(4.4 * HOUR);
+    expect(reminders[0].delay).toBeLessThan(4.6 * HOUR);
+  });
+
+  it('con la cita a menos de media hora no manda recordatorio', async () => {
+    const { service, enqueued, reminders } = buildFixture({});
+    await service.scheduleHoldFlow('r1', {
+      slotHeldUntil: null,
+      depositExpiresAt: new Date(Date.now() + 20 * 60_000),
+    });
+    expect(enqueued).toHaveLength(1);
+    expect(reminders).toHaveLength(0);
   });
 });

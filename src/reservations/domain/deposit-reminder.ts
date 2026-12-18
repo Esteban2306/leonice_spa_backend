@@ -7,6 +7,23 @@ export function depositReminderAt(expiresAt: Date, now: Date): Date | null {
   return new Date(at);
 }
 
+/** Pasadas las horas del cupo, si todavía hay tiempo: se recuerda el abono en ese momento. */
+export function depositHoldReminderAt(
+  slotHeldUntil: Date,
+  expiresAt: Date,
+  now: Date,
+): Date | null {
+  const at = slotHeldUntil.getTime();
+  if (at <= now.getTime()) return null;
+  if (expiresAt.getTime() - at < DEPOSIT_REMINDER_MIN_NOTICE_MS) return null;
+  return slotHeldUntil;
+}
+
+export const depositHoldReminderJobId = (
+  reservationId: string,
+  expiresAt: Date,
+) => `deposit-hold-reminder-${reservationId}-${expiresAt.getTime()}`;
+
 export const depositReminderJobId = (reservationId: string, expiresAt: Date) =>
   `deposit-reminder-${reservationId}-${expiresAt.getTime()}`;
 

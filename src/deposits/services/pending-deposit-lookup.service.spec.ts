@@ -5,6 +5,7 @@ const NOW = new Date('2026-11-23T15:00:00.000Z');
 const reservation = (id: string, overrides: Record<string, unknown> = {}) => ({
   id,
   treatment: { name: 'Alisado' },
+  createdAt: new Date('2026-11-23T14:00:00.000Z'),
   scheduledStart: new Date('2026-11-28T12:00:00.000Z'),
   depositExpiresAt: new Date('2026-11-23T17:00:00.000Z'),
   finalPrice: { toString: () => '250' },
@@ -73,5 +74,25 @@ describe('anticipos pendientes de la clienta', () => {
     await expect(service.resolveSingle('+573001112233')).resolves.toBe(
       'reciente',
     );
+  });
+
+  it('marca las citas agendadas juntas y deja aparte las de otra conversación', async () => {
+    const { service } = build([
+      reservation('nueva'),
+      reservation('juntas', {
+        createdAt: new Date('2026-11-23T13:30:00.000Z'),
+      }),
+      reservation('de-otro-dia', {
+        createdAt: new Date('2026-11-20T10:00:00.000Z'),
+      }),
+    ]);
+    const out = await service.findCandidates('+573001112233', NOW);
+    expect(
+      out.candidates.map((c) => [c.reservationId, c.bookedTogether]),
+    ).toEqual([
+      ['nueva', true],
+      ['juntas', true],
+      ['de-otro-dia', false],
+    ]);
   });
 });

@@ -267,6 +267,17 @@ export const STALLED_CHAT_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const DEPOSIT_AND_HOLD_RELEASE: ReleaseManifest = {
+  id: '2026-12-18-abono-y-cupo',
+  intents: [],
+  tools: [],
+  templates: ['leonice_recordatorio_apartar_cupo'],
+  prompt: true,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const RELEASES: readonly ReleaseManifest[] = [
   SOFIA_RELEASE,
   GUIDANCE_RELEASE,
@@ -287,6 +298,7 @@ export const RELEASES: readonly ReleaseManifest[] = [
   // elige con CONDUIT_RELEASE_ID.
   STALLED_CHAT_RELEASE,
   EXTERNAL_AGENDA_RELEASE,
+  DEPOSIT_AND_HOLD_RELEASE,
 ];
 
 export const RELEASE = RELEASES[RELEASES.length - 1];

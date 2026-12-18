@@ -18,7 +18,7 @@ export function slotHoldRuleText(
   slotHoldHours: number,
   pendingCancelHours: number,
 ): string {
-  return `Al agendar, tu horario queda apartado ${slotHoldHours} horas mientras envías el comprobante del abono. Pasadas esas ${slotHoldHours} horas el horario se libera y otra persona puede tomarlo, pero tu cita sigue registrada y aún puedes enviar el comprobante: si el horario sigue libre, queda confirmada; si ya lo tomaron, el equipo te ayuda a elegir otro. Si no llega el comprobante en ${pendingCancelHours} horas desde que agendaste (o antes de la hora de la cita, si esta es más pronto), la cita no se confirma y debes volver a agendar. Si ya enviaste el comprobante, no se cancela mientras lo revisamos.`;
+  return `Al agendar, tu horario queda apartado ${slotHoldHours} horas mientras envías el comprobante del abono. Pasadas esas ${slotHoldHours} horas el horario se libera y otra persona puede tomarlo, pero tu cita sigue registrada y aún puedes enviar el comprobante: si el horario sigue libre, queda confirmada; si ya lo tomaron, el equipo te ayuda a elegir otro. Si no llega el comprobante en ${pendingCancelHours} horas desde que agendaste (o cuando empiece la cita, si esta es más pronto), la cita se cancela y debes volver a agendar. Si ya enviaste el comprobante, no se cancela mientras lo revisamos.`;
 }
 
 export interface BusinessSettingsRow {
