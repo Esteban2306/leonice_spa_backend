@@ -96,13 +96,22 @@ describe('CONDUIT_INTENT_CATALOG', () => {
     );
     expect(rules.map((r) => r.key).sort()).toEqual([
       'rule.abuse',
+      'rule.conversation_end',
       'rule.handoff',
       'rule.handoff_failed',
       'rule.opt_in',
       'rule.opt_out',
+      'rule.photo_request',
       'rule.spam',
+      'rule.team_wait',
     ]);
-    for (const rule of rules.filter((r) => r.key !== 'rule.spam')) {
+    for (const rule of rules.filter(
+      (r) =>
+        r.key !== 'rule.spam' &&
+        r.key !== 'rule.photo_request' &&
+        r.key !== 'rule.team_wait' &&
+        r.key !== 'rule.conversation_end',
+    )) {
       expect(rule.variants.default.length).toBeGreaterThan(0);
     }
   });
