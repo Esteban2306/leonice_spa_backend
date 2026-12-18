@@ -300,6 +300,17 @@ export const DEPOSIT_AND_HOLD_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const BUSINESS_VOCABULARY_RULE_RELEASE: ReleaseManifest = {
+  id: '2026-12-18-vocabulario-negocio',
+  intents: ['rule.business_vocabulary'],
+  tools: [],
+  templates: [],
+  prompt: false,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const RELEASES: readonly ReleaseManifest[] = [
   SOFIA_RELEASE,
   GUIDANCE_RELEASE,
@@ -322,6 +333,8 @@ export const RELEASES: readonly ReleaseManifest[] = [
   PHOTO_REQUEST_RULE_RELEASE,
   SERVICE_RECOMMENDATION_RELEASE,
   EXTERNAL_AGENDA_RELEASE,
+  // Se elige con CONDUIT_RELEASE_ID (la entrega por defecto sigue siendo la última).
+  BUSINESS_VOCABULARY_RULE_RELEASE,
   DEPOSIT_AND_HOLD_RELEASE,
 ];
 
