@@ -938,6 +938,31 @@ export const CONDUIT_INTENT_CATALOG: ConduitIntentSeed[] = [
     lockedMode: 'ACTIVE',
   },
   {
+    key: 'rule.business_vocabulary',
+    name: 'Regla: vocabulario del negocio',
+    description:
+      'Palabras propias del spa (variants.words, con * al final para raíces) que distinguen un mensaje del negocio de una charla personal, y los temas que el bot nombra en sus instrucciones (config.reason). Sin esta regla Conduit solo reconoce palabras comunes a cualquier negocio.',
+    handler: 'TEMPLATE',
+    priority: 0,
+    patterns: [],
+    config: {
+      reason: 'citas, horarios, cupos, precios, servicios o productos',
+    },
+    variants: {
+      words: [
+        'cita',
+        'citas',
+        'cupo',
+        'cupos',
+        'apart*',
+        'tratamiento*',
+        'anticipo',
+        'comprobante',
+      ],
+    },
+    lockedMode: 'ACTIVE',
+  },
+  {
     key: 'rule.team_wait',
     name: 'Regla: la clienta escribe mientras el equipo decide',
     description:

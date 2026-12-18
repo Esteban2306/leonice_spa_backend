@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Conduit (vocabulario del negocio): nueva regla `rule.business_vocabulary` con las palabras del spa (cita, cupo, apart*, tratamiento*, anticipo, comprobante) y los temas que el bot nombra. Conduit ya no trae esas palabras en su código; sin la regla publicada el bot solo reconoce palabras comunes. Se publica con `CONDUIT_RELEASE_ID=2026-12-18-vocabulario-negocio` (solo esa regla).
+
 - Especialista de comprobantes en producción: el script de siembra acepta `CONDUIT_SPECIALIST_DRY_RUN=true` (solo lee, describe lo que haría) y existe `release:receipt-specialist:prod`, que crea el especialista sin reemplazar uno existente. Se vincula en SHADOW primero (`CONDUIT_SPECIALIST_MODE`).
 - Cita sin comprobante: el plazo nunca pasa de la hora de la cita. Si no llega el comprobante, se cancela cuando empieza (antes quedaba para el no-show). Una cita que el equipo guarda con «Guardar cita» queda CONFIRMADA y pasa a esperar el check-in. Al reagendar, el plazo se recorta a la nueva hora si es antes.
 - Un comprobante solo puede pagar varias citas si se agendaron en la misma conversación (con menos de 2 horas entre sí). Con varias citas pendientes, `depositos_pendientes` marca `bookedTogether` y el bot nombra las citas y pregunta para cuál es el abono. El prompt del bot lo dice así.

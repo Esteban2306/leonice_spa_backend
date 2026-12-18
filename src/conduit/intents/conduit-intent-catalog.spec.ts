@@ -96,6 +96,7 @@ describe('CONDUIT_INTENT_CATALOG', () => {
     );
     expect(rules.map((r) => r.key).sort()).toEqual([
       'rule.abuse',
+      'rule.business_vocabulary',
       'rule.conversation_end',
       'rule.handoff',
       'rule.handoff_failed',
@@ -109,6 +110,7 @@ describe('CONDUIT_INTENT_CATALOG', () => {
       (r) =>
         r.key !== 'rule.spam' &&
         r.key !== 'rule.photo_request' &&
+        r.key !== 'rule.business_vocabulary' &&
         r.key !== 'rule.team_wait' &&
         r.key !== 'rule.conversation_end',
     )) {
