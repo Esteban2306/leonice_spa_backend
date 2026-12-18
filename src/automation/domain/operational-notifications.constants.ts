@@ -7,6 +7,7 @@ export const OPERATIONAL_TEMPLATE_ENV_KEYS = {
     'CONDUIT_TEMPLATE_CLIENT_DEPOSIT_REJECTED_NO_DEADLINE',
   CLIENT_RESERVATION_CONFIRMED: 'CONDUIT_TEMPLATE_CLIENT_RESERVATION_CONFIRMED',
   CLIENT_DEPOSIT_REMINDER: 'CONDUIT_TEMPLATE_CLIENT_DEPOSIT_REMINDER',
+  CLIENT_DEPOSIT_HOLD_REMINDER: 'CONDUIT_TEMPLATE_CLIENT_DEPOSIT_HOLD_REMINDER',
   CLIENT_LEAD_FOLLOW_UP: 'CONDUIT_TEMPLATE_CLIENT_LEAD_FOLLOW_UP',
   CLIENT_CANCELLED_BY_ADMIN: 'CONDUIT_TEMPLATE_CLIENT_CANCELLED_BY_ADMIN',
   CLIENT_RESCHEDULED: 'CONDUIT_TEMPLATE_CLIENT_RESCHEDULED',
@@ -71,6 +72,11 @@ export interface ClientReservationConfirmedNoticeJobData {
 export interface ClientDepositReminderJobData {
   reservationId: string;
   expiresAt: string;
+  /**
+   * BEFORE_START: la cita está cerca y el plazo vence al empezar.
+   * HOLD_ENDED: pasó el cupo apartado y aún hay tiempo para enviar el abono.
+   */
+  kind?: 'BEFORE_START' | 'HOLD_ENDED';
 }
 
 export interface ClientCancelledByAdminNoticeJobData {

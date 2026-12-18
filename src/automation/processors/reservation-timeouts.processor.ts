@@ -13,6 +13,7 @@ import {
 } from '../../infrastructure/queue/queue.constants';
 import { ReservationsRepository } from '../../reservations/repositories/reservations.repository';
 import { AdminCancelReservationOrchestrator } from '../../reservations/orchestrators/admin-cancel-reservation.orchestrator';
+import { AutoCompleteReservationOrchestrator } from '../../reservations/orchestrators/auto-complete-reservation.orchestrator';
 import { MarkNoShowOrchestrator } from '../../reservations/orchestrators/mark-no-show.orchestrator';
 import { AutomationExecutionRepository } from '../repositories/automation-execution.repository';
 import { EventBusService } from '../../common/events/event.service';
@@ -57,6 +58,7 @@ export class ReservationTimeoutsProcessor extends WorkerHost {
     private readonly markNoShowOrchestrator: MarkNoShowOrchestrator,
     private readonly executions: AutomationExecutionRepository,
     private readonly eventBus: EventBusService,
+    private readonly autoComplete: AutoCompleteReservationOrchestrator,
   ) {
     super();
   }
@@ -78,6 +80,10 @@ export class ReservationTimeoutsProcessor extends WorkerHost {
     }
     if (job.name === JOB_NAMES.NO_SHOW_SWEEP) {
       return this.sweepNoShows();
+    }
+    if (job.name === JOB_NAMES.AUTO_COMPLETE_SWEEP) {
+      await this.autoComplete.sweep();
+      return;
     }
     if (job.name === JOB_NAMES.IN_PROGRESS_DIGEST) {
       return this.reportInProgress();
@@ -302,6 +308,15 @@ export class ReservationTimeoutsProcessor extends WorkerHost {
           type,
           reservationId,
           'El plazo de depósito aún no vence (fue extendido)',
+        );
+        return;
+      }
+
+      if (reservation.checkedInAt) {
+        await this.skip(
+          type,
+          reservationId,
+          'La clienta ya hizo check-in: la resuelve el equipo',
         );
         return;
       }

@@ -12,6 +12,8 @@ import { enqueueWithin } from '../../infrastructure/queue/enqueue-within';
 import { NOTICE_JOB_OPTIONS } from '../../automation/domain/operational-notifications.constants';
 import { ReservationsRepository } from '../repositories/reservations.repository';
 import {
+  depositHoldReminderAt,
+  depositHoldReminderJobId,
   depositReminderAt,
   depositReminderJobId,
 } from '../domain/deposit-reminder';
@@ -104,7 +106,42 @@ export class DepositDeadlineService {
     return extended;
   }
 
+  /**
+   * Cita con cupo apartado por horas: la cancelación por falta de comprobante y
+   * un solo recordatorio. Con tiempo de sobra, el recordatorio sale al pasar el
+   * cupo apartado; si la cita está cerca, 30 minutos antes de que empiece.
+   */
+  async scheduleHoldFlow(
+    reservationId: string,
+    deadlines: { slotHeldUntil: Date | null; depositExpiresAt: Date },
+  ): Promise<void> {
+    const { slotHeldUntil, depositExpiresAt } = deadlines;
+    await this.enqueueTimeout(reservationId, depositExpiresAt);
+    const holdAt = slotHeldUntil
+      ? depositHoldReminderAt(slotHeldUntil, depositExpiresAt, new Date())
+      : null;
+    if (holdAt) {
+      await this.enqueueReminder(
+        reservationId,
+        depositExpiresAt,
+        holdAt,
+        'HOLD_ENDED',
+        depositHoldReminderJobId(reservationId, depositExpiresAt),
+      );
+    } else {
+      await this.scheduleReminder(reservationId, depositExpiresAt);
+    }
+  }
+
   async scheduleTimeout(reservationId: string, expiresAt: Date): Promise<void> {
+    await this.enqueueTimeout(reservationId, expiresAt);
+    await this.scheduleReminder(reservationId, expiresAt);
+  }
+
+  private async enqueueTimeout(
+    reservationId: string,
+    expiresAt: Date,
+  ): Promise<void> {
     const lateFailure = (error: unknown) =>
       this.logger.error(
         `deposito-timeout de ${reservationId} no se encoló al volver Redis; lo cubrirá el barrido: ${error instanceof Error ? error.message : String(error)}`,
@@ -129,7 +166,6 @@ export class DepositDeadlineService {
         `No se pudo encolar deposito-timeout de ${reservationId}; lo cubrirá el barrido: ${message}`,
       );
     }
-    await this.scheduleReminder(reservationId, expiresAt);
   }
 
   private async scheduleReminder(
@@ -138,6 +174,22 @@ export class DepositDeadlineService {
   ): Promise<void> {
     const at = depositReminderAt(expiresAt, new Date());
     if (!at) return;
+    await this.enqueueReminder(
+      reservationId,
+      expiresAt,
+      at,
+      'BEFORE_START',
+      depositReminderJobId(reservationId, expiresAt),
+    );
+  }
+
+  private async enqueueReminder(
+    reservationId: string,
+    expiresAt: Date,
+    at: Date,
+    kind: 'BEFORE_START' | 'HOLD_ENDED',
+    jobId: string,
+  ): Promise<void> {
     const lateFailure = (error: unknown) =>
       this.logger.warn(
         `El recordatorio de anticipo de ${reservationId} no se encoló al volver Redis: ${error instanceof Error ? error.message : String(error)}`,
@@ -146,11 +198,11 @@ export class DepositDeadlineService {
       await enqueueWithin(
         this.communicationsQueue.add(
           JOB_NAMES.SEND_CLIENT_DEPOSIT_REMINDER,
-          { reservationId, expiresAt: expiresAt.toISOString() },
+          { reservationId, expiresAt: expiresAt.toISOString(), kind },
           {
             ...NOTICE_JOB_OPTIONS,
             delay: Math.max(at.getTime() - Date.now(), 0),
-            jobId: depositReminderJobId(reservationId, expiresAt),
+            jobId,
           },
         ),
         lateFailure,

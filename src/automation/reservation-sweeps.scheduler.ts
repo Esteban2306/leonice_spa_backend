@@ -6,6 +6,7 @@ import {
   QUEUE_NAMES,
 } from '../infrastructure/queue/queue.constants';
 import {
+  AUTO_COMPLETE_SWEEP_INTERVAL_MS,
   DEPOSIT_SWEEP_INTERVAL_MS,
   NO_SHOW_SWEEP_INTERVAL_MS,
 } from '../reservations/domain/reservation-timing.constants';
@@ -28,6 +29,13 @@ const SWEEPS = [
     repeat: { every: NO_SHOW_SWEEP_INTERVAL_MS },
     label: 'no-show',
     when: `cada ${NO_SHOW_SWEEP_INTERVAL_MS / 60_000} min`,
+  },
+  {
+    schedulerId: 'auto-complete-sweep',
+    jobName: JOB_NAMES.AUTO_COMPLETE_SWEEP,
+    repeat: { every: AUTO_COMPLETE_SWEEP_INTERVAL_MS },
+    label: 'cierre automático de citas',
+    when: `cada ${AUTO_COMPLETE_SWEEP_INTERVAL_MS / 60_000} min`,
   },
   {
     schedulerId: 'in-progress-digest',

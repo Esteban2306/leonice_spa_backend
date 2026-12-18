@@ -92,6 +92,7 @@ export class DepositsController {
       coverage: dto.coverage,
       amount: dto.amount,
       scope: dto.scope,
+      force: dto.force,
     });
   }
 

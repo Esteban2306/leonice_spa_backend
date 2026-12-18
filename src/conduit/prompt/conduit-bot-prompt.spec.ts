@@ -171,8 +171,9 @@ describe('prompt del asistente de Leonice', () => {
     );
     expect(t).toMatch(/los 2 o 3 cupos más cercanos/);
     expect(t).toMatch(/un solo mensaje ordenado/);
-    expect(t).toMatch(/envíe aquí la foto del comprobante cuando pueda/);
-    expect(t).toMatch(/\(sin plazos\)/);
+    expect(t).toMatch(/envíe aquí la foto del comprobante/);
+    expect(t).toMatch(/plazo de "Datos del negocio"/);
+    expect(t).toMatch(/citasConfirmadas/);
   });
 
   it('manda el menú de servicios completo y con formato, y ofrece el enlace de la web', () => {
@@ -190,8 +191,12 @@ describe('prompt del asistente de Leonice', () => {
     );
     expect(t).toMatch(/INVALID: no llames registrar_comprobante_automatico/);
     expect(t).toMatch(
-      /VALID, NEEDS_REVIEW, ERROR o sin esa línea: registrar_comprobante_automatico/,
+      /VALID, NEEDS_REVIEW, ERROR o sin esa línea: con una sola cita pendiente, registrar_comprobante_automatico/,
     );
+    expect(t).toMatch(
+      /con varias, nómbralas .* y pregunta para cuál es el abono/,
+    );
+    expect(t).toMatch(/con varias citas pendientes, pregunta para cuál/);
     expect(t).toMatch(/UNREADABLE/);
     expect(t).toMatch(/NOT_APPLICABLE/);
     expect(t).toMatch(/pasar_a_persona/);
@@ -217,7 +222,7 @@ describe('prompt del asistente de Leonice', () => {
     );
     expect(date).toMatchObject({
       op: 'within_days',
-      ref: { literal: 2 },
+      ref: { literal: 3 },
       onFail: 'INVALID',
     });
   });
@@ -505,7 +510,7 @@ describe('prompt del asistente de Leonice', () => {
   });
 
   it('es corto: cabe en el bloque cacheable sin pesar en cada turno', () => {
-    expect(CONDUIT_BOT_PROMPT_TEMPLATE.length).toBeLessThan(21800);
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE.length).toBeLessThan(22100);
   });
 
   it('los ajustes dan margen al razonamiento y están dentro de los límites de Conduit', () => {

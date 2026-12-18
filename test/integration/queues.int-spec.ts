@@ -30,6 +30,7 @@ import { ENQUEUE_WAIT_MS } from 'src/infrastructure/queue/enqueue-within';
 import { ConduitApiClient } from 'src/conduit/client/conduit-api.client';
 import { ReservationsRepository } from 'src/reservations/repositories/reservations.repository';
 import { AdminCancelReservationOrchestrator } from 'src/reservations/orchestrators/admin-cancel-reservation.orchestrator';
+import { AutoCompleteReservationOrchestrator } from 'src/reservations/orchestrators/auto-complete-reservation.orchestrator';
 import { MarkNoShowOrchestrator } from 'src/reservations/orchestrators/mark-no-show.orchestrator';
 import { CreateReservationOrchestrator } from 'src/reservations/orchestrators/create-reservation.orchestrator';
 import { CheckInReservationOrchestrator } from 'src/reservations/orchestrators/check-in-reservation.orchestrator';
@@ -89,6 +90,11 @@ describe('5. Procesos BullMQ: idempotencia, reintentos y duplicados', () => {
       moduleRef.get(MarkNoShowOrchestrator),
       executions,
       moduleRef.get(EventBusService),
+      new AutoCompleteReservationOrchestrator(
+        moduleRef.get(PrismaService),
+        moduleRef.get(ReservationsRepository),
+        moduleRef.get(EventBusService),
+      ),
     );
   });
 

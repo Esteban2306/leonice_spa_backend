@@ -10,6 +10,7 @@ import {
   FOLLOW_UP_TEMPLATES_RELEASE,
   PRODUCT_PROMOTIONS_RELEASE,
   PRODUCT_ORDERS_RELEASE,
+  DEPOSIT_AND_HOLD_RELEASE,
   RELEASES,
   SYNC_RELEASE,
   SOFIA_RELEASE as RELEASE,
@@ -782,5 +783,51 @@ describe('entrega al día (bot que se saltó entregas)', () => {
     await expect(promptState(`${old.prompt} extra`)).resolves.toBe(
       'customized',
     );
+  });
+});
+
+describe('entrega del abono, el cupo con tiempo y el recordatorio', () => {
+  const previous = loadBaseline(DEPOSIT_AND_HOLD_RELEASE.id);
+
+  function beforeDepositAndHold() {
+    const state = productionLike();
+    state.prompt = previous.prompt;
+    return state;
+  }
+
+  it('su foto anterior no sabe que con varias citas se pregunta para cuál es el abono', () => {
+    expect(previous.prompt).not.toContain('pregunta para cuál es el abono');
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
+      'pregunta para cuál es el abono',
+    );
+  });
+
+  it('actualiza el prompt y crea la plantilla nueva, sin tocar herramientas, intenciones ni el mapeo', async () => {
+    const { request, writes } = fakeConduit(beforeDepositAndHold());
+    const out = await releaseConduit({
+      manifest: DEPOSIT_AND_HOLD_RELEASE,
+      env: env({ CONDUIT_RELEASE_APPLY: 'true' }),
+      request: request as never,
+      log: () => undefined,
+    });
+    expect(out.plan.map((p) => [p.name, p.state])).toEqual(
+      expect.arrayContaining([
+        ['leonice_recordatorio_apartar_cupo', 'new'],
+        ['prompt de conversación', 'pristine'],
+      ]),
+    );
+    expect(writes.map((w) => `${w.method} ${w.path}`).sort()).toEqual([
+      'POST templates',
+      'PUT bots/bot/prompts/CONVERSATION',
+    ]);
+  });
+
+  it('el recordatorio no habla de fantasmas ni de plazos internos', () => {
+    const template = CONDUIT_TEMPLATE_CATALOG.find(
+      (t) => t.name === 'leonice_recordatorio_apartar_cupo',
+    )!;
+    expect(template.body.toLowerCase()).not.toContain('fantasma');
+    expect(template.body).toContain('apartar tu cupo');
+    expect(template.variables).toEqual(['nombre', 'tratamiento', 'fecha']);
   });
 });

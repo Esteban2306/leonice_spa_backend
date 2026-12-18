@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { ReservationStatus } from '@prisma/client';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../infrastructure/database/prisma.service';
 import { UpdateBusinessSettingsDto } from './dto/update-business-settings.dto';
 import { EventBusService } from '../common/events/event.service';
@@ -45,6 +46,12 @@ export class BusinessSettingsService {
         lashBrowContactPhone: null,
         depositReminderEnabled: true,
         leadFollowUpEnabled: false,
+        depositApprovalRequired: true,
+        autoCompleteEnabled: false,
+        slotHoldEnabled: false,
+        slotHoldHours: 12,
+        pendingCancelHours: 36,
+        maxPendingPerClient: null,
         updatedByUserId: null,
         updatedAt: null,
       }
@@ -53,10 +60,44 @@ export class BusinessSettingsService {
 
   async update(dto: UpdateBusinessSettingsDto, userId?: string) {
     const data = { ...dto, updatedByUserId: userId ?? null };
-    const saved = await this.prisma.client.businessSettings.upsert({
-      where: { id: SETTINGS_ID },
-      create: { id: SETTINGS_ID, ...data },
-      update: data,
+    const saved = await this.prisma.client.$transaction(async (tx) => {
+      const previous = await tx.businessSettings.findUnique({
+        where: { id: SETTINGS_ID },
+        select: {
+          slotHoldEnabled: true,
+          slotHoldHours: true,
+          pendingCancelHours: true,
+        },
+      });
+      const holdHours = dto.slotHoldHours ?? previous?.slotHoldHours ?? 12;
+      const cancelHours =
+        dto.pendingCancelHours ?? previous?.pendingCancelHours ?? 36;
+      if (cancelHours <= holdHours) {
+        throw new BadRequestException(
+          'Las horas totales para enviar el comprobante deben ser mayores que las horas que se aparta el cupo.',
+        );
+      }
+      const row = await tx.businessSettings.upsert({
+        where: { id: SETTINGS_ID },
+        create: { id: SETTINGS_ID, ...data },
+        update: data,
+      });
+      if (previous?.slotHoldEnabled && dto.slotHoldEnabled === false) {
+        // Al apagar el cupo con tiempo, las pendientes que tenían reloj vuelven
+        // a ocupar su cupo sin plazo, como antes. Las que no tenían reloj no se tocan.
+        await tx.reservation.updateMany({
+          where: {
+            status: ReservationStatus.PENDIENTE_DEPOSITO,
+            depositClockStartedAt: { not: null },
+          },
+          data: {
+            depositExpiresAt: null,
+            depositClockStartedAt: null,
+            slotHeldUntil: null,
+          },
+        });
+      }
+      return row;
     });
     this.eventBus.publish(EVENT_TYPES.BUSINESS_INFO_CHANGED, {
       source: 'settings',

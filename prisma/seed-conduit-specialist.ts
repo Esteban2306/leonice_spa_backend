@@ -111,7 +111,7 @@ const RULES = {
     {
       field: 'date',
       op: 'within_days',
-      ref: { literal: 2 },
+      ref: { literal: 3 },
       onFail: 'INVALID',
     },
   ],

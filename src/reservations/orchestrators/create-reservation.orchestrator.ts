@@ -44,9 +44,18 @@ import { applyPromotionDiscount } from 'src/clients/domain/compute-treatment-pri
 import { DepositCreditService } from '../service/deposit-credit.service';
 import { AppException } from '../../common/errors/app.exception';
 import { ConfirmDepositOrchestrator } from './confirm-deposit.orchestrator';
+import { resolveInitialStatus } from '../domain/initial-reservation-status';
+import {
+  readDepositApprovalRequired,
+  readSlotHoldConfig,
+} from '../service/reservation-flow-settings';
+import { DepositDeadlineService } from '../service/deposit-deadline.service';
+import { computeDepositDeadlines } from '../domain/slot-holding';
 
 export interface CreateReservationOptions extends ResolveClientOptions {
   priceOverrides?: ReadonlyMap<string, number>;
+  /** La reserva la crea el equipo desde el panel: ya pasó por un filtro humano. */
+  createdByPanel?: boolean;
 }
 
 export interface CreateReservationResult {
@@ -70,6 +79,7 @@ export class CreateReservationOrchestrator {
     private readonly depositCredit: DepositCreditService,
     private readonly operatingSchedule: OperatingScheduleService,
     private readonly confirmDeposit: ConfirmDepositOrchestrator,
+    private readonly depositDeadline: DepositDeadlineService,
   ) {}
 
   async execute(
@@ -136,7 +146,19 @@ export class CreateReservationOrchestrator {
     const draftSegments = scheduleComboTreatments(timingInputs, requestedStart);
     const comboGroupId = draftSegments.length > 1 ? randomUUID() : null;
 
-    const withoutDeposit = options.trustedIdentity && client.depositExempt;
+    const approvalRequired = await readDepositApprovalRequired(this.prisma);
+    // Sin abono ni comprobante: clienta exenta, o cita creada por el equipo
+    // desde el panel cuando el flujo sin aprobación manual está activo.
+    const withoutDeposit =
+      (options.trustedIdentity && client.depositExempt) ||
+      (options.createdByPanel === true && !approvalRequired);
+    const initialStatus = resolveInitialStatus({ withoutDeposit });
+    const slotHold = await readSlotHoldConfig(this.prisma);
+    // Solo las citas del bot o la web que esperan abono tienen tope y plazos.
+    const awaitsDeposit =
+      initialStatus === ReservationStatus.PENDIENTE_DEPOSITO &&
+      options.createdByPanel !== true;
+    const bookedAt = new Date();
     const categoryIds = [...new Set(treatments.map((t) => t.categoryId))];
     const { dayStart, dayEnd } = getDayBoundaries(requestedStart);
 
@@ -154,6 +176,27 @@ export class CreateReservationOrchestrator {
             : await this.depositCredit.findAvailableForClient(client.id, tx);
           const credit = availableCredits[0] ?? null;
           const hasCredit = credit !== null;
+
+          if (
+            awaitsDeposit &&
+            !hasCredit &&
+            slotHold.maxPendingPerClient !== null
+          ) {
+            await this.assertUnderPendingLimit(
+              tx,
+              client.id,
+              slotHold.maxPendingPerClient,
+              bookedAt,
+            );
+          }
+          const deadlines =
+            awaitsDeposit && !hasCredit && slotHold.enabled
+              ? computeDepositDeadlines(
+                  bookedAt,
+                  draftSegments[0].scheduledStart,
+                  slotHold,
+                )
+              : null;
 
           for (const [index, draft] of draftSegments.entries()) {
             const treatment = treatments.find(
@@ -186,9 +229,6 @@ export class CreateReservationOrchestrator {
                     start: created[0].scheduledStart,
                   });
 
-            const initialStatus = withoutDeposit
-              ? ReservationStatus.CONFIRMADA
-              : ReservationStatus.PENDIENTE_DEPOSITO;
             const createdReservation = await tx.reservation.create({
               data: {
                 clientId: client.id,
@@ -202,6 +242,11 @@ export class CreateReservationOrchestrator {
                 finalPrice: draft.price,
                 finalDurationMinutes: draft.durationMinutes,
                 comboGroupId,
+                ...(deadlines && {
+                  depositClockStartedAt: deadlines.depositClockStartedAt,
+                  slotHeldUntil: deadlines.slotHeldUntil,
+                  depositExpiresAt: deadlines.depositExpiresAt,
+                }),
               },
             });
 
@@ -235,6 +280,15 @@ export class CreateReservationOrchestrator {
           };
         },
       );
+
+    for (const reservation of reservations) {
+      if (reservation.depositExpiresAt) {
+        await this.depositDeadline.scheduleHoldFlow(reservation.id, {
+          slotHeldUntil: reservation.slotHeldUntil ?? null,
+          depositExpiresAt: reservation.depositExpiresAt,
+        });
+      }
+    }
 
     for (let i = 0; i < reservations.length; i++) {
       const reservation = reservations[i];
@@ -276,9 +330,43 @@ export class CreateReservationOrchestrator {
         segments: resolvedSegments,
         status: reservations[0].status,
         dependentName: dependent?.name,
+        depositLimits: !slotHold.enabled
+          ? undefined
+          : reservations[0].slotHeldUntil
+            ? {
+                slotHoldHours: slotHold.slotHoldHours,
+                pendingCancelHours: slotHold.pendingCancelHours,
+              }
+            : reservations[0].depositExpiresAt
+              ? { untilStart: true }
+              : undefined,
       }),
       creditAppliedReservationIds: creditAppliedIds,
     };
+  }
+
+  /**
+   * Tope de citas pendientes de abono por clienta (una combinación cuenta
+   * como una; las fantasma también cuentan). Se toma un candado por clienta
+   * para que dos reservas simultáneas no pasen el tope a la vez.
+   */
+  private async assertUnderPendingLimit(
+    tx: Prisma.TransactionClient,
+    clientId: string,
+    max: number,
+    now: Date,
+  ): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`pending-limit:${clientId}`}))`;
+    const pending = await tx.reservation.findMany({
+      where: {
+        clientId,
+        status: ReservationStatus.PENDIENTE_DEPOSITO,
+        scheduledStart: { gt: now },
+      },
+      select: { id: true, comboGroupId: true },
+    });
+    const bookings = new Set(pending.map((r) => r.comboGroupId ?? r.id));
+    if (bookings.size >= max) throw new AppException('PENDING_DEPOSIT_LIMIT');
   }
 
   private async placeAlongside(params: {

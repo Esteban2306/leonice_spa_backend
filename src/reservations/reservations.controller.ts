@@ -118,6 +118,7 @@ export class ReservationsController {
     }
     return this.createOrchestrator.execute(dto, {
       trustedIdentity: user !== undefined,
+      createdByPanel: user !== undefined,
       priceOverrides: new Map(
         agreed.map((a) => [a.treatmentId, priceUnitsOf(a.price)]),
       ),

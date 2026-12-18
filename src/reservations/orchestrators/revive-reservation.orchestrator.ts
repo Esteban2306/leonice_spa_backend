@@ -110,6 +110,7 @@ export class ReviveReservationOrchestrator {
                 cancellationSource: null,
                 depositExpiresAt: null,
                 depositClockStartedAt: null,
+                slotHeldUntil: null,
               },
               tx,
             );

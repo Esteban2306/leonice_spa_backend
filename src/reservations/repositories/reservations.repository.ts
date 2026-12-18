@@ -22,6 +22,8 @@ import {
   SCHEDULE_ORDER,
 } from './reservation.selects';
 
+import { SAME_CONVERSATION_WINDOW_MS } from '../domain/same-conversation';
+
 type PrismaClientOrTx = PrismaClient | Prisma.TransactionClient;
 
 interface UpdateStatusData {
@@ -33,6 +35,7 @@ interface UpdateStatusData {
   completedAt?: Date;
   depositExpiresAt?: Date | null;
   depositClockStartedAt?: Date | null;
+  slotHeldUntil?: Date | null;
   noShowFromStatus?: ReservationStatus | null;
 }
 
@@ -40,6 +43,7 @@ export interface ReservationFilters {
   dayStart?: Date;
   dayEnd?: Date;
   status?: ReservationStatus;
+  statuses?: readonly ReservationStatus[];
   cancellationSources?: readonly CancellationSource[];
   categoryId?: string;
   clientId?: string;
@@ -90,6 +94,40 @@ export class ReservationsRepository {
         clientId,
         status,
         scheduledStart: { gte: dayStart, lt: dayEnd },
+      },
+      orderBy: SCHEDULE_ORDER,
+    });
+  }
+
+  /**
+   * Citas de la clienta que una transferencia puede pagar: pendientes de abono,
+   * futuras, sin abono confirmado ni comprobante propio por revisar y
+   * agendadas en la misma conversación que la cita del comprobante.
+   */
+  findPendingForTransfer(
+    clientId: string,
+    now: Date,
+    bookedNear: Date,
+    client: PrismaClientOrTx = this.prisma.client,
+  ) {
+    return client.reservation.findMany({
+      where: {
+        clientId,
+        status: ReservationStatus.PENDIENTE_DEPOSITO,
+        scheduledStart: { gt: now },
+        createdAt: {
+          gte: new Date(bookedNear.getTime() - SAME_CONVERSATION_WINDOW_MS),
+          lte: new Date(bookedNear.getTime() + SAME_CONVERSATION_WINDOW_MS),
+        },
+        coveredByDepositId: null,
+        deposit: {
+          none: {
+            OR: [
+              { status: DepositStatus.CONFIRMADO },
+              { status: DepositStatus.PENDIENTE, imageUrl: { not: null } },
+            ],
+          },
+        },
       },
       orderBy: SCHEDULE_ORDER,
     });
@@ -200,6 +238,10 @@ export class ReservationsRepository {
       where: {
         status: ReservationStatus.PENDIENTE_DEPOSITO,
         depositExpiresAt: { lt: now },
+        // Quien ya hizo check-in no se cancela. Y el barrido solo alcanza citas
+        // recientes: las muy viejas sin plazo cumplido ya las resolvió el no-show.
+        checkedInAt: null,
+        scheduledStart: { gt: new Date(now.getTime() - 6 * 3_600_000) },
         deposit: {
           none: { status: DepositStatus.PENDIENTE, imageUrl: { not: null } },
         },
@@ -312,6 +354,23 @@ export class ReservationsRepository {
     return rows.map((r) => r.id);
   }
 
+  async findOverdueInProgressIds(
+    endedBefore: Date,
+    limit: number,
+    client: PrismaClientOrTx = this.prisma.client,
+  ): Promise<string[]> {
+    const rows = await client.reservation.findMany({
+      where: {
+        status: ReservationStatus.CITA_EN_CURSO,
+        scheduledEnd: { lt: endedBefore },
+      },
+      select: { id: true },
+      orderBy: { scheduledEnd: 'asc' },
+      take: limit,
+    });
+    return rows.map((r) => r.id);
+  }
+
   async setCoveredByDeposit(
     reservationIds: readonly string[],
     depositId: string,
@@ -398,6 +457,11 @@ export class ReservationsRepository {
   }
 
   async getDashboardSummary(dayStart: Date, dayEnd: Date) {
+    const flags = await this.prisma.client.businessSettings.findUnique({
+      where: { id: 'default' },
+      select: { autoCompleteEnabled: true },
+    });
+    const onlyCharged = flags?.autoCompleteEnabled ?? false;
     const [
       completedReservations,
       pendingReservations,
@@ -414,12 +478,24 @@ export class ReservationsRepository {
         },
       }),
 
+      // Las citas de hoy que aún no se atienden (ya no se espera una aprobación).
       this.prisma.client.reservation.count({
         where: {
-          status: ReservationStatus.PENDIENTE_DEPOSITO,
+          scheduledStart: {
+            gte: dayStart,
+            lt: dayEnd,
+          },
+          status: {
+            in: [
+              ReservationStatus.PENDIENTE_DEPOSITO,
+              ReservationStatus.CONFIRMADA,
+              ReservationStatus.CITA_EN_CURSO,
+            ],
+          },
         },
       }),
 
+      // Con el cierre automático encendido, una cita cerrada sola sin cobro aún no es ingreso.
       this.prisma.client.reservation.aggregate({
         where: {
           scheduledStart: {
@@ -427,6 +503,7 @@ export class ReservationsRepository {
             lt: dayEnd,
           },
           status: ReservationStatus.COMPLETADA,
+          ...(onlyCharged ? { payment: { isNot: null } } : {}),
         },
         _sum: {
           finalPrice: true,
@@ -523,7 +600,11 @@ export class ReservationsRepository {
     };
     return {
       ...(filters.dayStart || filters.dayEnd ? { scheduledStart } : {}),
-      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.statuses?.length
+        ? { status: { in: [...filters.statuses] } }
+        : filters.status
+          ? { status: filters.status }
+          : {}),
       ...(filters.cancellationSources?.length
         ? { cancellationSource: { in: [...filters.cancellationSources] } }
         : {}),

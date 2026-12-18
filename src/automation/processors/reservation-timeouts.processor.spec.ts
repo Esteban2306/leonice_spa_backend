@@ -10,6 +10,7 @@ import { JOB_NAMES } from '../../infrastructure/queue/queue.constants';
 import { ReservationsRepository } from '../../reservations/repositories/reservations.repository';
 import { AdminCancelReservationOrchestrator } from '../../reservations/orchestrators/admin-cancel-reservation.orchestrator';
 import type { EventBusService } from '../../common/events/event.service';
+import { AutoCompleteReservationOrchestrator } from '../../reservations/orchestrators/auto-complete-reservation.orchestrator';
 import { MarkNoShowOrchestrator } from '../../reservations/orchestrators/mark-no-show.orchestrator';
 import { AutomationExecutionRepository } from '../repositories/automation-execution.repository';
 import { ReservationTimeoutsProcessor } from './reservation-timeouts.processor';
@@ -67,7 +68,11 @@ const buildFixture = (
               id: 'r1',
               status,
               checkedInAt: null,
-              scheduledStart: options.scheduledStart ?? new Date(0),
+              scheduledStart:
+                options.scheduledStart ??
+                (status === 'PENDIENTE_DEPOSITO'
+                  ? new Date(Date.now() + 86_400_000)
+                  : new Date(0)),
               depositExpiresAt:
                 options.depositExpiresAt === undefined
                   ? EXPIRED_DEADLINE
@@ -124,6 +129,7 @@ const buildFixture = (
     markNoShow as unknown as MarkNoShowOrchestrator,
     executions as unknown as AutomationExecutionRepository,
     eventBus as unknown as EventBusService,
+    { sweep: jest.fn() } as unknown as AutoCompleteReservationOrchestrator,
   );
 
   return {
@@ -162,6 +168,17 @@ describe('ReservationTimeoutsProcessor', () => {
     expect(cancelCalls).toHaveLength(0);
     expect(logged[0]?.result).toBe(AutomationExecutionResult.SKIPPED);
     expect(logged[0]?.reason).toContain('comprobante');
+  });
+
+  it('cancela una cita que ya empezó si nunca llegó el comprobante', async () => {
+    const { processor, cancelCalls } = buildFixture(
+      ReservationStatus.PENDIENTE_DEPOSITO,
+      { scheduledStart: new Date(Date.now() - 60_000) },
+    );
+
+    await processor.process(buildJob(JOB_NAMES.DEPOSITO_TIMEOUT));
+
+    expect(cancelCalls).toHaveLength(1);
   });
 
   it('no cancela una reserva sin plazo de depósito (revivida)', async () => {
@@ -281,6 +298,7 @@ describe('ReservationTimeoutsProcessor', () => {
     async (status) => {
       const { processor, noShowCalls, logged } = buildFixture(status, {
         overdueIds: ['r1'],
+        scheduledStart: new Date(0),
       });
 
       await processor.process(buildJob(JOB_NAMES.NO_SHOW_SWEEP));

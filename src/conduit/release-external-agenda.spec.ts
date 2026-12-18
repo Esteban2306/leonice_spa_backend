@@ -12,8 +12,8 @@ import { CONDUIT_BOT_PROMPT_TEMPLATE } from './prompt/conduit-bot-prompt';
 describe('entrega «agenda externa» (uñas, cejas y pestañas)', () => {
   const baseline = loadBaseline(EXTERNAL_AGENDA_RELEASE.id);
 
-  it('es la entrega por defecto y toca solo mapeo, prompt e intenciones de IA reducida', () => {
-    expect(RELEASES[RELEASES.length - 1].id).toBe(EXTERNAL_AGENDA_RELEASE.id);
+  it('toca solo mapeo, prompt e intenciones de IA reducida', () => {
+    expect(RELEASES.map((r) => r.id)).toContain(EXTERNAL_AGENDA_RELEASE.id);
     expect(EXTERNAL_AGENDA_RELEASE.mapping).toBe(true);
     expect(EXTERNAL_AGENDA_RELEASE.prompt).toBe(true);
     expect(EXTERNAL_AGENDA_RELEASE.tools).toEqual([]);

@@ -19,6 +19,8 @@ const latestDeposit = {
     coverage: true,
     imageUrl: true,
     amount: true,
+    verificationStatus: true,
+    verificationData: true,
   },
 } satisfies Prisma.Reservation$depositArgs;
 
@@ -57,6 +59,7 @@ export const APPOINTMENT_SELECT = {
   finalPrice: true,
   finalDurationMinutes: true,
   depositExpiresAt: true,
+  slotHeldUntil: true,
   coveredByDepositId: true,
   checkedInAt: true,
   cancelledAt: true,
@@ -67,6 +70,7 @@ export const APPOINTMENT_SELECT = {
   treatment: assessedTreatment,
   category: namedCategory,
   deposit: latestDeposit,
+  payment: { select: { id: true } },
 } satisfies Prisma.ReservationSelect;
 
 export const GROUPED_APPOINTMENT_SELECT = {

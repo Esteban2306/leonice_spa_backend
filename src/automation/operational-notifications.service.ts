@@ -340,12 +340,29 @@ export class OperationalNotificationsService {
     const ordered = [...pending].sort(
       (a, b) => a.scheduledStart.getTime() - b.scheduledStart.getTime(),
     );
-    await this.send(ctx, 'CLIENT_DEPOSIT_REMINDER', reservation.client.phone, {
-      nombre: reservation.client.name.split(/\s+/)[0],
-      tratamiento: ordered.map(treatmentLabel).join(', '),
-      fecha: formatNotificationDateTime(ordered[0].scheduledStart),
-      plazo: `el ${formatNotificationDateTime(expiresAt)}`,
-    });
+    const firstName = reservation.client.name.split(/\s+/)[0];
+    const treatments = ordered.map(treatmentLabel).join(', ');
+    const when = formatNotificationDateTime(ordered[0].scheduledStart);
+    if (data.kind === 'HOLD_ENDED') {
+      await this.send(
+        ctx,
+        'CLIENT_DEPOSIT_HOLD_REMINDER',
+        reservation.client.phone,
+        { nombre: firstName, tratamiento: treatments, fecha: when },
+      );
+    } else {
+      await this.send(
+        ctx,
+        'CLIENT_DEPOSIT_REMINDER',
+        reservation.client.phone,
+        {
+          nombre: firstName,
+          tratamiento: treatments,
+          fecha: when,
+          plazo: `el ${formatNotificationDateTime(expiresAt)}`,
+        },
+      );
+    }
     await this.executed(type, reservationId);
   }
 

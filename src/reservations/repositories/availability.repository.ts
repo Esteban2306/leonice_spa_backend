@@ -7,6 +7,7 @@ import { HOLDING_EXCLUDED_STATUSES } from '../domain/reservation-status.constant
 import { getCalendarDayKey } from '../domain/calendar-day-key';
 import type { HeldInterval } from '../domain/availability-calculator';
 import { personKey } from '../domain/person-key';
+import { holdsCapacitySql, holdsCapacityWhere } from '../domain/slot-holding';
 
 const HOLDING_SELECT = {
   clientId: true,
@@ -59,11 +60,13 @@ export class AvailabilityRepository {
     rangeStart: Date,
     rangeEnd: Date,
     client: PrismaClientOrTx = this.prisma.client,
+    now: Date = new Date(),
   ) {
     const rows = await client.reservation.findMany({
       where: {
         categoryId,
         status: { notIn: HOLDING_EXCLUDED_STATUSES },
+        AND: [holdsCapacityWhere(now)],
         scheduledStart: { gte: rangeStart },
         scheduledEnd: { lte: rangeEnd },
       },
@@ -83,11 +86,13 @@ export class AvailabilityRepository {
     windowEnd: Date,
     client: PrismaClientOrTx = this.prisma.client,
     excludeReservationId?: string,
+    now: Date = new Date(),
   ): Promise<HeldInterval[]> {
     const rows = await client.reservation.findMany({
       where: {
         categoryId,
         status: { notIn: HOLDING_EXCLUDED_STATUSES },
+        AND: [holdsCapacityWhere(now)],
         scheduledStart: { lt: windowEnd },
         scheduledEnd: { gt: windowStart },
         ...(excludeReservationId ? { id: { not: excludeReservationId } } : {}),
@@ -112,8 +117,11 @@ export class AvailabilityRepository {
     categoryId: string,
     candidateStart: Date,
     candidateEnd: Date,
+    now: Date = new Date(),
   ): Promise<number> {
     const excluded = Prisma.join(HOLDING_EXCLUDED_STATUSES);
+    const holds = holdsCapacitySql(now);
+    const holdsR = holdsCapacitySql(now, 'r');
 
     const result = await tx.$queryRaw<{ max_concurrent: bigint | null }[]>`
     WITH candidate_points AS (
@@ -123,6 +131,7 @@ export class AvailabilityRepository {
         FROM reservations
         WHERE category_id = ${categoryId}
           AND status::text NOT IN (${excluded})
+          AND ${holds}
           AND scheduled_start >= ${candidateStart}
           AND scheduled_start < ${candidateEnd}
       )
@@ -133,6 +142,7 @@ export class AvailabilityRepository {
         FROM reservations r
         WHERE r.category_id = ${categoryId}
           AND r.status::text NOT IN (${excluded})
+          AND ${holdsR}
           AND r.scheduled_start <= cp.ts
           AND r.scheduled_end > cp.ts
       ) counts;
@@ -157,6 +167,26 @@ export class AvailabilityRepository {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
       return fn(tx);
     });
+  }
+
+  /**
+   * Toma, dentro de una transacción ya abierta, los candados de varios
+   * (día, categoría). Van en orden global para que dos operaciones sobre los
+   * mismos cupos nunca se bloqueen entre sí. La clave es la misma de
+   * `withCategoryLock`, así que se excluyen mutuamente.
+   */
+  async lockSlots(
+    tx: Prisma.TransactionClient,
+    slots: ReadonlyArray<{ date: Date; categoryId: string }>,
+  ): Promise<void> {
+    const keys = [
+      ...new Set(
+        slots.map((s) => `${getCalendarDayKey(s.date)}:${s.categoryId}`),
+      ),
+    ].sort();
+    for (const lockKey of keys) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+    }
   }
 
   async withCategoriesLock<T>(

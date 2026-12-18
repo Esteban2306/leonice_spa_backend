@@ -199,6 +199,16 @@ const RESERVATION = {
     message:
       'El anticipo de esta cita ya está registrado y no se puede modificar al completarla.',
   },
+  PENDING_DEPOSIT_LIMIT: {
+    status: HttpStatus.CONFLICT,
+    message:
+      'Ya tienes citas esperando el abono. Envía el comprobante de una de ellas, o cancélala, para poder agendar otra.',
+  },
+  RESERVATION_SLOT_TAKEN: {
+    status: HttpStatus.CONFLICT,
+    message:
+      'El cupo de esta cita ya lo tomó otra persona. Confírmala igualmente solo si quieres sobrecupo.',
+  },
   CREDIT_ALREADY_APPLIED: {
     status: HttpStatus.CONFLICT,
     message:

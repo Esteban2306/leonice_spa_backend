@@ -16,6 +16,10 @@ import { DomainException } from 'src/common/exceptions/domain.exception';
 import { AppException } from 'src/common/errors/app.exception';
 import { EventBusService } from 'src/common/events/event.service';
 import { EVENT_TYPES } from 'src/common/events/constants/event.types';
+import { readDepositApprovalRequired } from 'src/reservations/service/reservation-flow-settings';
+import { priceUnitsOf } from 'src/common/money/price-units';
+import { evaluateReceiptAutoApproval } from '../domain/receipt-auto-approval';
+import { ApproveDepositOrchestrator } from './approve-deposit.orchestrator';
 
 export const SUPERSEDED_PROOF_REASON =
   'Reemplazado por un comprobante más reciente';
@@ -31,6 +35,7 @@ export class SubmitDepositProofOrchestrator {
     private readonly cloudinary: CloudinaryService,
     private readonly confirmDepositOrchestrator: ConfirmDepositOrchestrator,
     private readonly eventBus: EventBusService,
+    private readonly approveDeposit: ApproveDepositOrchestrator,
   ) {}
 
   /** Si este veredicto de Conduit ya se registró (reintento de la herramienta), devuelve ese depósito. */
@@ -38,6 +43,24 @@ export class SubmitDepositProofOrchestrator {
     return this.prisma.client.depositRecord.findUnique({
       where: { conduitVerificationId: verificationId },
     });
+  }
+
+  /** Reservas ya confirmadas con este comprobante (para el reintento de la herramienta). */
+  async confirmedReservationIdsOf(deposit: {
+    status: DepositStatus;
+    imageCloudinaryId: string | null;
+    reservationId: string;
+  }): Promise<string[]> {
+    if (deposit.status !== DepositStatus.CONFIRMADO) return [];
+    if (!deposit.imageCloudinaryId) return [deposit.reservationId];
+    const rows = await this.prisma.client.depositRecord.findMany({
+      where: {
+        imageCloudinaryId: deposit.imageCloudinaryId,
+        status: DepositStatus.CONFIRMADO,
+      },
+      select: { reservationId: true },
+    });
+    return rows.map((r) => r.reservationId);
   }
 
   async assertCanSubmit(reservationId: string, phone: string) {
@@ -68,8 +91,8 @@ export class SubmitDepositProofOrchestrator {
       );
       uploaded ??= await this.uploadProof(params);
       const deposit = await this.recordProof(params, uploaded);
-      await this.afterRecorded(params, reservation, deposit);
-      return deposit;
+      const confirmed = await this.afterRecorded(params, reservation, deposit);
+      return { ...deposit, autoConfirmedReservationIds: confirmed };
     } catch (error) {
       if (uploaded && !(await this.isRecorded(uploaded.publicId))) {
         await this.discardQuietly(uploaded.publicId);
@@ -150,17 +173,70 @@ export class SubmitDepositProofOrchestrator {
     params: SubmitParams,
     reservation: { clientId: string; client: { phone: string } },
     deposit: { id: string; status: DepositStatus; imageUrl: string | null },
-  ) {
+  ): Promise<string[]> {
     if (deposit.status === DepositStatus.CONFIRMADO) {
       await this.confirmDepositOrchestrator.execute(params.reservationId);
-    } else {
-      this.eventBus.publish(EVENT_TYPES.DEPOSIT_SUBMITTED_FOR_REVIEW, {
-        depositId: deposit.id,
-        reservationId: params.reservationId,
-        clientId: reservation.clientId,
-        clientPhone: reservation.client.phone,
-        imageUrl: deposit.imageUrl ?? '',
+      return [params.reservationId];
+    }
+    const autoConfirmed = await this.tryAutoApprove(params, deposit);
+    if (autoConfirmed.length > 0) return autoConfirmed;
+    this.eventBus.publish(EVENT_TYPES.DEPOSIT_SUBMITTED_FOR_REVIEW, {
+      depositId: deposit.id,
+      reservationId: params.reservationId,
+      clientId: reservation.clientId,
+      clientPhone: reservation.client.phone,
+      imageUrl: deposit.imageUrl ?? '',
+    });
+    return [];
+  }
+
+  /**
+   * Con la aprobación manual apagada, un comprobante verificado que pasa los
+   * filtros (monto mínimo, máximo 3 días y cuenta correcta) confirma la cita
+   * solo. Si no pasa, o algo falla, queda pendiente de revisión como siempre.
+   */
+  private async tryAutoApprove(
+    params: SubmitParams,
+    deposit: { id: string; status: DepositStatus },
+  ): Promise<string[]> {
+    if (!params.verification || deposit.status !== DepositStatus.PENDIENTE) {
+      return [];
+    }
+    try {
+      if (await readDepositApprovalRequired(this.prisma)) return [];
+      const settings = await this.prisma.client.businessSettings.findUnique({
+        where: { id: 'default' },
+        select: { depositAmount: true, depositInstructions: true },
       });
+      const decision = evaluateReceiptAutoApproval({
+        verificationStatus: params.verification.verificationStatus,
+        verificationData: params.verification.verificationData,
+        minimumCop:
+          settings?.depositAmount != null
+            ? settings.depositAmount * 1000
+            : null,
+        instructions: settings?.depositInstructions ?? null,
+        now: new Date(),
+      });
+      if (!decision.approved) {
+        this.logger.log(
+          `Comprobante de la reserva ${params.reservationId} queda en revisión: ${decision.failures.join(', ')}`,
+        );
+        return [];
+      }
+      const approved = await this.approveDeposit.executeTransfer({
+        reservationId: params.reservationId,
+        // El abono se guarda en miles de COP, como lo envía el panel.
+        amount: priceUnitsOf(decision.amount),
+        minimum: settings?.depositAmount ?? 0,
+      });
+      return approved.approvedReservationIds;
+    } catch (error) {
+      this.logger.error(
+        `No se pudo aprobar sola la reserva ${params.reservationId}; queda en revisión`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      return [];
     }
   }
 }

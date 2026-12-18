@@ -290,6 +290,8 @@ model Reservation {
   rescheduledFromId        String?             @unique @map("rescheduled_from_id")
   depositExpiresAt         DateTime?           @map("deposit_expires_at")
   depositClockStartedAt    DateTime?           @map("deposit_clock_started_at")
+  /// Hasta cuándo la cita pendiente de abono ocupa su cupo. Pasada esa hora es "fantasma": se ve en el panel pero ya no ocupa lugar. Nulo = lo ocupa sin límite.
+  slotHeldUntil            DateTime?           @map("slot_held_until")
   createdAt                DateTime            @default(now()) @map("created_at")
   updatedAt                DateTime            @updatedAt @map("updated_at")
   comboGroupId             String?             @map("combo_group_id")
@@ -680,6 +682,18 @@ model BusinessSettings {
   depositReminderEnabled     Boolean  @default(true) @map("deposit_reminder_enabled")
   /// Escribirle una vez a quien dejó sus datos y no agendó.
   leadFollowUpEnabled        Boolean  @default(false) @map("lead_follow_up_enabled")
+  /// true = la cita nace pendiente del abono y el equipo aprueba el comprobante (flujo anterior). false = la cita nace confirmada y el comprobante solo se consulta.
+  depositApprovalRequired    Boolean  @default(true) @map("deposit_approval_required")
+  /// true = una cita con check-in se completa sola cuando pasa su hora de fin.
+  autoCompleteEnabled        Boolean  @default(false) @map("auto_complete_enabled")
+  /// true = la cita pendiente de abono ocupa el cupo solo unas horas (fantasma) y se cancela si nunca llega el comprobante.
+  slotHoldEnabled            Boolean  @default(false) @map("slot_hold_enabled")
+  /// Horas que la cita pendiente ocupa su cupo antes de pasar a fantasma.
+  slotHoldHours              Int      @default(12) @map("slot_hold_hours")
+  /// Horas en total (desde que se agenda) para enviar el comprobante antes de que la cita se cancele.
+  pendingCancelHours         Int      @default(36) @map("pending_cancel_hours")
+  /// Máximo de citas pendientes de abono por clienta al agendar por el bot o la web. Nulo = sin tope.
+  maxPendingPerClient        Int?     @map("max_pending_per_client")
   updatedByUserId            String?  @map("updated_by_user_id")
   updatedAt                  DateTime @updatedAt @map("updated_at")
 
