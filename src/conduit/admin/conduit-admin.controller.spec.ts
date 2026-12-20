@@ -193,3 +193,40 @@ describe('ConduitAdminController — descartar mensajes fallidos', () => {
     });
   });
 });
+
+describe('ConduitAdminController — estado del prompt en el resumen', () => {
+  const id = '00000000-0000-4000-8000-000000000000';
+  const overviewWith = (admin: jest.Mock) =>
+    new ConduitAdminController(
+      { admin } as never,
+      { get: () => id } as never,
+      { describe: () => Promise.resolve(null) } as never,
+      {} as never,
+      {} as never,
+      { get: () => Promise.resolve(null) } as never,
+    ).overview();
+
+  it('entrega los datos recortados que informa Conduit', async () => {
+    const status = { externalData: { droppedKeys: ['negocio.plazo'] } };
+    const admin = jest.fn((_method: string, path: string) =>
+      Promise.resolve(path === `bots/${id}/prompts/status` ? status : {}),
+    );
+
+    await expect(overviewWith(admin)).resolves.toMatchObject({
+      promptStatus: status,
+    });
+  });
+
+  it('si Conduit no tiene la ruta, el resumen sigue funcionando', async () => {
+    const admin = jest.fn((_method: string, path: string) =>
+      path.endsWith('/prompts/status')
+        ? Promise.reject(new Error('404'))
+        : Promise.resolve({}),
+    );
+
+    await expect(overviewWith(admin)).resolves.toMatchObject({
+      reachable: true,
+      promptStatus: null,
+    });
+  });
+});
