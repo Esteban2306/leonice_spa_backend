@@ -68,21 +68,26 @@ export class ConduitAdminController {
   /** Estado general para la portada del módulo WhatsApp. Tolera fallos parciales. */
   @Get('overview')
   async overview() {
-    const [health, connection, connectionHealth, bot, templates, pause] =
-      await Promise.allSettled([
-        this.adminScrubbed('GET', 'health'),
-        this.adminScrubbed(
-          'GET',
-          `whatsapp/connections/${this.connectionId()}`,
-        ),
-        this.adminScrubbed(
-          'GET',
-          `whatsapp/connections/${this.connectionId()}/health`,
-        ),
-        this.adminScrubbed('GET', `bot/config/${this.botId()}`),
-        this.templateResolver.describe(),
-        this.systemPause.get(),
-      ]);
+    const [
+      health,
+      connection,
+      connectionHealth,
+      bot,
+      templates,
+      pause,
+      promptStatus,
+    ] = await Promise.allSettled([
+      this.adminScrubbed('GET', 'health'),
+      this.adminScrubbed('GET', `whatsapp/connections/${this.connectionId()}`),
+      this.adminScrubbed(
+        'GET',
+        `whatsapp/connections/${this.connectionId()}/health`,
+      ),
+      this.adminScrubbed('GET', `bot/config/${this.botId()}`),
+      this.templateResolver.describe(),
+      this.systemPause.get(),
+      this.adminScrubbed('GET', `bots/${this.botId()}/prompts/status`),
+    ]);
 
     const value = (r: PromiseSettledResult<unknown>) =>
       r.status === 'fulfilled' ? r.value : null;
@@ -102,6 +107,8 @@ export class ConduitAdminController {
       },
       templates: value(templates),
       systemPause: value(pause),
+      // null con un Conduit que aún no expone el estado del prompt.
+      promptStatus: value(promptStatus),
     };
   }
 
