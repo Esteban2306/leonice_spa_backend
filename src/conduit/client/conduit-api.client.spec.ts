@@ -15,6 +15,7 @@ const config = {
 } as unknown as ConfigService;
 
 const params = {
+  category: 'TRANSACTIONAL' as const,
   phone: '+573001234567',
   templateId: 'tpl',
   variables: { nombre: 'Ana' },
@@ -53,6 +54,9 @@ describe('ConduitApiClient.sendWhatsappMessage', () => {
     expect(init.headers['Idempotency-Key']).toBe(params.idempotencyKey);
     expect((JSON.parse(init.body) as { meta: unknown }).meta).toEqual({
       companyEventId: params.companyEventId,
+    });
+    expect((JSON.parse(init.body) as { options: unknown }).options).toEqual({
+      category: 'TRANSACTIONAL',
     });
   });
 

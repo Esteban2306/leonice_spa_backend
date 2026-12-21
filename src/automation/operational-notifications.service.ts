@@ -640,6 +640,7 @@ export class OperationalNotificationsService {
       );
     }
     const result = await this.conduit.sendWhatsappMessage({
+      category: 'TRANSACTIONAL',
       phone: ticket.client.phone,
       templateId,
       variables: {
@@ -965,6 +966,7 @@ export class OperationalNotificationsService {
     }
 
     const result = await this.conduit.sendWhatsappMessage({
+      category: 'TRANSACTIONAL',
       phone,
       templateId,
       variables,
@@ -1003,6 +1005,7 @@ export class OperationalNotificationsService {
     }
 
     const result = await this.conduit.sendEmailMessage({
+      category: 'TRANSACTIONAL',
       email,
       templateId,
       variables,

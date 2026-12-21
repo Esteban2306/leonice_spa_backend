@@ -37,6 +37,18 @@ export const templateNeedsFollowUpPromotion = (
 const byCode = (code: string) =>
   CONDUIT_TEMPLATE_CATALOG.find((template) => template.code === code);
 
+/**
+ * El recordatorio de mantenimiento es parte del servicio que la clienta ya
+ * tomó; el resto de seguimientos son comerciales.
+ */
+export function followUpCategory(
+  templateCode: string,
+): 'TRANSACTIONAL' | 'MARKETING' {
+  return templateCode === 'MAINTENANCE_REMINDER'
+    ? 'TRANSACTIONAL'
+    : 'MARKETING';
+}
+
 export function buildFollowUpMessage(
   rule: FollowUpRule,
   context: FollowUpContext,
