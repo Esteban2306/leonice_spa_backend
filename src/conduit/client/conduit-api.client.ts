@@ -8,7 +8,15 @@ import {
 } from '../resilience/conduit-resilience.policy';
 import { signConduitEvent } from '../../common/conduit-security/sign-conduit-event';
 
+/**
+ * TRANSACTIONAL: confirmaciones, recordatorios y avisos que la clienta espera;
+ * sale antes que las campañas. MARKETING: promociones y seguimientos
+ * comerciales; no se envía a quien pidió no recibir más mensajes.
+ */
+export type ConduitMessageCategory = 'TRANSACTIONAL' | 'MARKETING';
+
 export interface SendWhatsappMessageParams {
+  category: ConduitMessageCategory;
   phone: string;
   templateId: string;
   variables: Record<string, string>;
@@ -22,6 +30,7 @@ export interface SendWhatsappMessageParams {
 }
 
 export interface SendEmailMessageParams {
+  category: ConduitMessageCategory;
   email: string;
   templateId: string;
   variables: Record<string, string>;
@@ -83,6 +92,7 @@ export class ConduitApiClient {
         connectionId,
         template: { id: params.templateId },
         variables: params.variables,
+        options: { category: params.category },
         ...(params.companyEventId
           ? { meta: { companyEventId: params.companyEventId } }
           : {}),
@@ -98,6 +108,7 @@ export class ConduitApiClient {
         recipient: { channel: 'EMAIL', address: params.email },
         template: { id: params.templateId },
         variables: params.variables,
+        options: { category: params.category },
         ...(params.companyEventId
           ? { meta: { companyEventId: params.companyEventId } }
           : {}),

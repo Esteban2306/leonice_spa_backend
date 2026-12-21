@@ -277,6 +277,7 @@ export class CampaignRunnerService
     let outcome: { delivered: boolean; permanent?: boolean; reason?: string };
     try {
       outcome = await this.conduit.sendWhatsappMessage({
+        category: 'MARKETING',
         phone: client.phone,
         templateId,
         variables: built.variables,

@@ -1,4 +1,4 @@
-import { buildFollowUpMessage } from './follow-up-message';
+import { buildFollowUpMessage, followUpCategory } from './follow-up-message';
 
 const promotion = { name: 'Hidratación', discountPercentage: '15.00' };
 const context = {
@@ -55,5 +55,13 @@ describe('buildFollowUpMessage', () => {
         buildFollowUpMessage({ templateCode, reactivationDays: 30 }, context),
       ).toEqual({ skip: 'La plantilla de la regla ya no existe' });
     }
+  });
+});
+
+describe('followUpCategory', () => {
+  it('el mantenimiento va como recordatorio y la reactivación como marketing', () => {
+    expect(followUpCategory('MAINTENANCE_REMINDER')).toBe('TRANSACTIONAL');
+    expect(followUpCategory('REACTIVATION')).toBe('MARKETING');
+    expect(followUpCategory('REACTIVATION_PROMO')).toBe('MARKETING');
   });
 });

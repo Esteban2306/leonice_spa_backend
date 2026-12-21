@@ -92,6 +92,7 @@ export class LeadFollowUpService {
       }
 
       const result = await this.conduit.sendWhatsappMessage({
+        category: 'MARKETING',
         phone: lead.phone,
         templateId,
         variables: { nombre: lead.name.trim().split(/\s+/)[0] },

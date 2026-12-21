@@ -21,7 +21,10 @@ import { formatNotificationDateTime } from '../utils/format-notification-date';
 import { AutomationExecutionRepository } from '../repositories/automation-execution.repository';
 import { MarketingFrequencyService } from '../../marketing/marketing-frequency.service';
 import { cooldownReason } from '../../marketing/marketing-frequency';
-import { buildFollowUpMessage } from '../domain/follow-up-message';
+import {
+  buildFollowUpMessage,
+  followUpCategory,
+} from '../domain/follow-up-message';
 import { assertMessageDelivered } from '../utils/assert-message-delivered';
 import { PrismaService } from 'src/infrastructure/database/prisma.service';
 import { ReactivationJobData } from '../listeners/schedule-reactivation.listener';
@@ -481,6 +484,7 @@ export class AutomationCommunicationsProcessor extends WorkerHost {
 
     const result = await this.conduitApiClient.sendWhatsappMessage({
       ...ctx,
+      category: followUpCategory(message.template.code),
       phone: client.phone,
       templateId: await this.requireTemplate(message.template.envKey),
       variables: message.variables,
@@ -561,6 +565,7 @@ export class AutomationCommunicationsProcessor extends WorkerHost {
 
     const result = await this.conduitApiClient.sendWhatsappMessage({
       ...ctx,
+      category: 'TRANSACTIONAL',
       phone: reservation.client.phone,
       templateId: await this.requireTemplate(
         'CONDUIT_TEMPLATE_RESERVATION_REMINDER',
