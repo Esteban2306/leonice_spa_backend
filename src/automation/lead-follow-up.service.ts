@@ -99,6 +99,16 @@ export class LeadFollowUpService {
         idempotencyKey: `${ctx.idempotencyKey}:${lead.id}`,
         companyEventId: ctx.companyEventId,
       });
+      if (result.rateLimited) {
+        // Se libera la reserva para que la próxima corrida lo intente, y se
+        // deja de insistir: los siguientes recibirían lo mismo.
+        await this.prisma.client.client.updateMany({
+          where: { id: lead.id },
+          data: { leadFollowUpSentAt: null },
+        });
+        summary.skipped += 1;
+        break;
+      }
       if (result.delivered) {
         summary.sent += 1;
         await this.log(lead.id, AutomationExecutionResult.EXECUTED);
