@@ -60,6 +60,16 @@ describe('ConduitApiClient.sendWhatsappMessage', () => {
     });
   });
 
+  it('un 429 pide esperar y no abre el circuito', async () => {
+    global.fetch = respond(429, { code: 'API_KEY_RATE_LIMITED' });
+
+    for (let i = 0; i < 8; i++) {
+      const result = await client.sendWhatsappMessage(params);
+      expect(result).toMatchObject({ delivered: false, rateLimited: true });
+    }
+    expect(global.fetch).toHaveBeenCalledTimes(8);
+  });
+
   it('un 400 es permanente y no se reintenta', async () => {
     global.fetch = respond(400, { message: 'número inválido' });
 

@@ -27,8 +27,21 @@ export class ConduitPermanentError extends Error {
   }
 }
 
+/**
+ * Conduit está limitando (429): está sano y hay que esperar. No cuenta para
+ * el circuito ni se reintenta en el acto.
+ */
+export class ConduitRateLimitedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConduitRateLimitedError';
+  }
+}
+
 const transientOnly = handleWhen(
-  (error) => !(error instanceof ConduitPermanentError),
+  (error) =>
+    !(error instanceof ConduitPermanentError) &&
+    !(error instanceof ConduitRateLimitedError),
 );
 
 const conduitBreaker = circuitBreaker(transientOnly, {

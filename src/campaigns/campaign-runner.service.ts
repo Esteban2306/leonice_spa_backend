@@ -274,7 +274,12 @@ export class CampaignRunnerService
       return;
     }
 
-    let outcome: { delivered: boolean; permanent?: boolean; reason?: string };
+    let outcome: {
+      delivered: boolean;
+      permanent?: boolean;
+      rateLimited?: boolean;
+      reason?: string;
+    };
     try {
       outcome = await this.conduit.sendWhatsappMessage({
         category: 'MARKETING',
@@ -295,6 +300,15 @@ export class CampaignRunnerService
       await this.finish(recipient.id, CampaignRecipientStatus.SENT, {
         sentAt: now,
         attempts: recipient.attempts + 1,
+      });
+    } else if (outcome.rateLimited) {
+      // Conduit pidió esperar: se reprograma sin gastar intento.
+      await this.prisma.client.campaignRecipient.update({
+        where: { id: recipient.id },
+        data: {
+          errorMessage: outcome.reason ?? null,
+          scheduledAt: new Date(now.getTime() + RETRY_DELAY_MS),
+        },
       });
     } else if (outcome.permanent || recipient.attempts + 1 >= MAX_ATTEMPTS) {
       await this.finish(recipient.id, CampaignRecipientStatus.FAILED, {

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { BrokenCircuitError } from 'cockatiel';
 import {
   ConduitPermanentError,
+  ConduitRateLimitedError,
   conduitSendPolicy,
   conduitEventPushPolicy,
 } from '../resilience/conduit-resilience.policy';
@@ -48,6 +49,8 @@ export interface SendResult {
   delivered: boolean;
   /** true si Conduit rechazó el envío por su contenido: no reintentar. */
   permanent?: boolean;
+  /** true si Conduit pidió esperar (429): no gasta un intento. */
+  rateLimited?: boolean;
   reason?: string;
   messageId?: string;
 }
@@ -143,7 +146,11 @@ export class ConduitApiClient {
       this.logger.warn(
         `Mensaje a ${recipient} no enviado: ${(error as Error).message}`,
       );
-      return { delivered: false, reason: (error as Error).message };
+      return {
+        delivered: false,
+        reason: (error as Error).message,
+        ...(error instanceof ConduitRateLimitedError && { rateLimited: true }),
+      };
     }
   }
 
@@ -266,6 +273,7 @@ export class ConduitApiClient {
   }
 
   private httpError(status: number, message: string): Error {
+    if (status === 429) return new ConduitRateLimitedError(message);
     const isPermanent =
       status >= 400 && status < 500 && !RETRYABLE_CLIENT_STATUSES.has(status);
     return isPermanent
