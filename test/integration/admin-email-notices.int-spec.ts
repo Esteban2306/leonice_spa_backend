@@ -100,6 +100,7 @@ describe('Avisos al equipo por correo (vía Conduit)', () => {
       variables: whatsapp.mock.calls[0][0].variables,
       idempotencyKey: 'job-1:ADMIN_HANDOFF:EMAIL',
       companyEventId: 'evento-1',
+      category: 'TRANSACTIONAL',
     });
   });
 

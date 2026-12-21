@@ -153,7 +153,9 @@ describe('Cupo con tiempo, fantasmas, tope y abono compartido', () => {
       const { reservations } = await book(newClientDto(), futureSlot(5, 10));
       const id = reservations[0].id;
 
-      const later = futureSlot(7, 10);
+      // Dentro de las 168 h desde que se creó, a cualquier hora que corra la
+      // prueba: a 7 días caía fuera antes de las 10:00.
+      const later = futureSlot(6, 10);
       await rescheduler.execute(id, later);
       expect((await row(id)).depositExpiresAt!.getTime()).toBe(later.getTime());
 
