@@ -58,3 +58,35 @@ describe('CloudinaryService.signAuthenticatedUrl', () => {
     expect(service.signAuthenticatedUrl(open)).toBe(open);
   });
 });
+
+describe('CloudinaryService.uploadTreatmentImage', () => {
+  it('guarda la portada vertical 9:16 sin reducirla de más y con calidad alta', async () => {
+    const upload_stream = jest.fn(
+      (
+        _options: unknown,
+        done: (error: null, uploaded: Record<string, string>) => void,
+      ) => {
+        done(null, { secure_url: 'https://cdn/x.jpg', public_id: 'p1' });
+        return { end: jest.fn() };
+      },
+    );
+    const fake = {
+      uploader: { upload_stream },
+    } as unknown as typeof cloudinary;
+    const service = new CloudinaryService(fake);
+
+    const result = await service.uploadTreatmentImage(
+      Buffer.from('imagen'),
+      'leonice-spa/treatments/image-1',
+    );
+
+    expect(result).toEqual({ url: 'https://cdn/x.jpg', publicId: 'p1' });
+    const options = upload_stream.mock.calls[0][0] as {
+      transformation: Array<Record<string, unknown>>;
+    };
+    expect(options.transformation).toEqual([
+      { width: 1080, height: 1920, crop: 'limit' },
+      { quality: 'auto:best' },
+    ]);
+  });
+});
