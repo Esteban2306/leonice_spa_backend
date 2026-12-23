@@ -18,7 +18,9 @@ function isAuthenticatedAssetId(publicId: string): boolean {
 
 export const TESTIMONIAL_IMAGE_WIDTH = 800;
 export const TESTIMONIAL_IMAGE_HEIGHT = 1000;
-export const TREATMENT_IMAGE_MAX_SIDE = 1600;
+/** Portada del tratamiento: vertical 9:16, como el video y la tarjeta del sitio. */
+export const TREATMENT_IMAGE_MAX_WIDTH = 1080;
+export const TREATMENT_IMAGE_MAX_HEIGHT = 1920;
 
 export interface UploadedImage {
   url: string;
@@ -171,11 +173,11 @@ export class CloudinaryService {
       resource_type: 'image',
       transformation: [
         {
-          width: TREATMENT_IMAGE_MAX_SIDE,
-          height: TREATMENT_IMAGE_MAX_SIDE,
+          width: TREATMENT_IMAGE_MAX_WIDTH,
+          height: TREATMENT_IMAGE_MAX_HEIGHT,
           crop: 'limit',
         },
-        { quality: 'auto:good' },
+        { quality: 'auto:best' },
       ],
     });
 
