@@ -515,6 +515,15 @@ describe('prompt del asistente de Leonice', () => {
     );
   });
 
+  it('a quién atiende el spa sale de los datos del negocio o del equipo, nunca se supone', () => {
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
+      'a quién atiende, dirección, horario',
+    );
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
+      'y si no, consultar_al_equipo: no lo supongas',
+    );
+  });
+
   it('es corto: cabe en el bloque cacheable sin pesar en cada turno', () => {
     expect(CONDUIT_BOT_PROMPT_TEMPLATE.length).toBeLessThan(22100);
   });
