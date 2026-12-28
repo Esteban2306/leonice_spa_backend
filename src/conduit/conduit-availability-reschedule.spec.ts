@@ -58,6 +58,34 @@ const req = (phone: string | null) =>
   ({ conduitContact: { phone, lid: null } }) as never;
 const range = { from: '2026-12-09', to: '2026-12-09' };
 
+const ONLY_DATE_FAKED = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
+
+beforeAll(() => {
+  jest.useFakeTimers({
+    now: new Date('2026-11-20T12:00:00Z'),
+    doNotFake: [...ONLY_DATE_FAKED],
+  });
+});
+
+afterAll(() => {
+  jest.useRealTimers();
+});
+
 describe('disponibilidad_combo al reagendar con reservationId', () => {
   it('toma el servicio de la cita de la clienta, ignora treatmentIds y no registra la consulta como nueva reserva', async () => {
     const { controller, getAvailabilityCalendar, markRange } = build();
