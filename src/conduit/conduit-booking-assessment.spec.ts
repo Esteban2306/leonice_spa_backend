@@ -40,6 +40,34 @@ function build(quotes: Array<{ treatmentId: string }> = []) {
 
 const withPhone = { conduitContact: { phone: '573108525522' } } as never;
 
+const ONLY_DATE_FAKED = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
+
+beforeAll(() => {
+  jest.useFakeTimers({
+    now: new Date('2026-11-20T12:00:00Z'),
+    doNotFake: [...ONLY_DATE_FAKED],
+  });
+});
+
+afterAll(() => {
+  jest.useRealTimers();
+});
+
 describe('disponibilidad de un servicio que requiere valoración', () => {
   it('le recuerda al bot ofrecer las dos opciones de valoración', async () => {
     const result = await build().getAvailability(

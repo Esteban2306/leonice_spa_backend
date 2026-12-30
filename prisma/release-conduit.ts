@@ -311,6 +311,17 @@ export const BUSINESS_VOCABULARY_RULE_RELEASE: ReleaseManifest = {
   strayIntents: [],
 };
 
+export const BOT_CORRECTIONS_RELEASE: ReleaseManifest = {
+  id: '2026-12-29-correcciones-del-bot',
+  intents: [],
+  tools: ['registrar_cliente', 'actualizar_perfil_cliente'],
+  templates: [],
+  prompt: true,
+  mapping: false,
+  retiredVariables: [],
+  strayIntents: [],
+};
+
 export const RELEASES: readonly ReleaseManifest[] = [
   SOFIA_RELEASE,
   GUIDANCE_RELEASE,
@@ -336,6 +347,7 @@ export const RELEASES: readonly ReleaseManifest[] = [
   // Se elige con CONDUIT_RELEASE_ID (la entrega por defecto sigue siendo la última).
   BUSINESS_VOCABULARY_RULE_RELEASE,
   DEPOSIT_AND_HOLD_RELEASE,
+  BOT_CORRECTIONS_RELEASE,
 ];
 
 export const RELEASE = RELEASES[RELEASES.length - 1];

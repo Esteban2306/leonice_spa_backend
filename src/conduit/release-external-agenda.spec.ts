@@ -42,6 +42,21 @@ describe('entrega «agenda externa» (uñas, cejas y pestañas)', () => {
   it('el prompt y los prompts reducidos nombran las variables que Conduit mostrará', () => {
     expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain('agendaunas');
     expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain('agendacejas');
+  });
+
+  it('el prompt solo manda a otro número cuando el enlace viene y sin él no deja huecos para inventarlo', () => {
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
+      'solo con agendaunas (uñas) o agendacejas (cejas, pestañas)',
+    );
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
+      'Sin el enlace no menciones otro número ni enlace',
+    );
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).not.toContain(
+      'se agendan en otro número: si',
+    );
+  });
+
+  it('las intenciones reducidas siguen nombrando sus variables', () => {
     for (const key of EXTERNAL_AGENDA_RELEASE.intents) {
       const intent = CONDUIT_INTENT_CATALOG.find((i) => i.key === key)!;
       const slim = (

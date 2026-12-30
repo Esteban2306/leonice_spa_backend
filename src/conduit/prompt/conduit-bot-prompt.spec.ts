@@ -353,6 +353,12 @@ describe('prompt del asistente de Leonice', () => {
     );
   });
 
+  it('tras el traspaso por una queja, la respuesta nombra lo que le pasó sin prometer reembolso ni diagnóstico', () => {
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).toMatch(
+      /Con éxito, un solo mensaje: nombra con sus palabras lo que le pasó \(sin excusas, reembolso ni diagnóstico\) y di que una persona le escribe aquí/,
+    );
+  });
+
   it('una queja va a una persona en el mismo turno y lo que no existe se reemplaza por opciones reales', () => {
     const t = CONDUIT_BOT_PROMPT_TEMPLATE;
     expect(t).toMatch(
@@ -512,6 +518,15 @@ describe('prompt del asistente de Leonice', () => {
     );
     expect(t).toContain(
       'si tiene un anticipo pendiente (depositos_pendientes), pídeselo; si no, pregúntale en una frase en qué la ayudas con esa foto.',
+    );
+  });
+
+  it('a quién atiende el spa sale de los datos del negocio o del equipo, nunca se supone', () => {
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
+      'a quién atiende, dirección, horario',
+    );
+    expect(CONDUIT_BOT_PROMPT_TEMPLATE).toContain(
+      'y si no, consultar_al_equipo: no lo supongas',
     );
   });
 

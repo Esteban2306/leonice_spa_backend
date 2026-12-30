@@ -38,6 +38,7 @@ import { matchTreatment } from './tools/treatment-matcher';
 import { TreatmentsService } from '../catalog/treatments/treatments.service';
 import { priceUnitsOf } from '../common/money/price-units';
 import { bogotaDay } from './tools/bot-treatment-view';
+import { assertNotPast } from './tools/past-dates';
 import { TeamQuoteService } from './quotes/team-quote.service';
 import { ClientsRepository } from '../clients/repositories/clients.repository';
 import { ReservationsService } from '../reservations/reservations.service';
@@ -137,6 +138,7 @@ export class ConduitBookingToolsController {
     @Query() query: GetAvailabilityDto,
     @Req() req: RequestWithConduitContact,
   ) {
+    assertNotPast(query.date, query.date);
     await this.consulted.markDay(req.conduitContact?.phone, query.date);
     const [slots, assessment] = await Promise.all([
       this.reservationsService.getAvailability(query.treatmentId, query.date),
@@ -169,6 +171,7 @@ export class ConduitBookingToolsController {
         'reservationId solo se usa para reagendar (purpose=RESCHEDULE).',
       );
     }
+    assertNotPast(query.from, query.to);
     const treatmentIds = await this.calendarTreatments(query, phone);
 
     if (!rescheduling) {

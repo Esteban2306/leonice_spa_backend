@@ -50,13 +50,20 @@ export function depositOutcomeHint(confirmedCount: number): string {
   return 'El comprobante quedó registrado y el equipo lo revisará y confirmará la cita. Díselo así; nunca des el pago por confirmado.';
 }
 
-function depositHint(deposits: {
-  candidates: unknown[];
-  releasedForMissingDeposit: unknown;
-}): string | null {
+export const NO_PENDING_HINT =
+  'No tiene citas esperando anticipo ni un pedido de productos abierto, así que no hay nada contra qué cuadrar un pago. Si dice que ya pagó, transfirió o envió plata (aunque sea por otra persona): no le pidas más datos, no le confirmes ni le niegues el pago y pasar_a_persona en este mismo turno (motivo: pago sin anticipo ni pedido pendiente, con el monto y a nombre de quién dice que es); dile en una línea que ya pasaste su mensaje al equipo y una persona lo revisará por aquí. Si su cita ya está confirmada y pregunta si llegó el abono, revisa reservas_proximas antes de pasarla. Si solo pregunta si debe algo, dile con amabilidad que no tiene ningún anticipo pendiente.';
+
+export function depositHint(
+  deposits: {
+    candidates: unknown[];
+    releasedForMissingDeposit: unknown;
+  },
+  hasOpenProductOrder: boolean,
+): string | null {
   if (deposits.candidates.length > 1) return DEPOSIT_PENDING_MANY_HINT;
   if (deposits.candidates.length === 1) return DEPOSIT_PENDING_HINT;
-  return deposits.releasedForMissingDeposit ? RELEASED_HINT : null;
+  if (deposits.releasedForMissingDeposit) return RELEASED_HINT;
+  return hasOpenProductOrder ? null : NO_PENDING_HINT;
 }
 
 @Controller({ path: 'deposits', version: '1' })
@@ -113,7 +120,7 @@ export class DepositsLookupController {
     ]);
     return {
       ...deposits,
-      hint: depositHint(deposits),
+      hint: depositHint(deposits, Boolean(order)),
       openProductOrder: order
         ? {
             orderCode: orderCode(order.number),

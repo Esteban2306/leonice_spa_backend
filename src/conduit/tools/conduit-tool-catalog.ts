@@ -39,12 +39,7 @@ const CONSENTS = {
     required: ['type', 'accepted', 'policyVersion'],
     properties: {
       type: {
-        enum: [
-          'DATOS_SALUD',
-          'MARKETING',
-          'TERMINOS_SERVICIO',
-          'AUTORIZACION_MENOR',
-        ],
+        enum: ['DATOS_SALUD', 'MARKETING', 'TERMINOS_SERVICIO'],
       },
       accepted: { type: 'boolean' },
       policyVersion: { type: 'string' },

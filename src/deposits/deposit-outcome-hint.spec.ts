@@ -1,4 +1,11 @@
-import { depositOutcomeHint } from './deposits-lookup.controller';
+import {
+  DEPOSIT_PENDING_HINT,
+  DEPOSIT_PENDING_MANY_HINT,
+  NO_PENDING_HINT,
+  RELEASED_HINT,
+  depositHint,
+  depositOutcomeHint,
+} from './deposits-lookup.controller';
 
 describe('depositOutcomeHint', () => {
   it('sin citas confirmadas, el bot dice que el equipo revisa y no da el pago por hecho', () => {
@@ -23,5 +30,40 @@ describe('depositOutcomeHint', () => {
         /[A-Z]{3,}_[A-Z_]+|PENDIENTE|CONFIRMADO/,
       );
     }
+  });
+});
+
+describe('depositHint', () => {
+  const none = { candidates: [], releasedForMissingDeposit: null };
+
+  it('sin nada pendiente, un pago ajeno al anticipo pasa a una persona en vez de pedir más datos', () => {
+    const hint = depositHint(none, false);
+    expect(hint).toBe(NO_PENDING_HINT);
+    expect(hint).toContain('pasar_a_persona');
+    expect(hint).toContain('no le pidas más datos');
+    expect(hint).toContain('no le confirmes ni le niegues');
+  });
+
+  it('con un pedido de productos abierto no la manda a una persona: el pedido tiene su propio flujo', () => {
+    expect(depositHint(none, true)).toBeNull();
+  });
+
+  it('una cita liberada o con anticipo pendiente conserva su propio hint', () => {
+    expect(
+      depositHint({ candidates: [{}], releasedForMissingDeposit: null }, false),
+    ).toBe(DEPOSIT_PENDING_HINT);
+    expect(
+      depositHint(
+        { candidates: [{}, {}], releasedForMissingDeposit: null },
+        false,
+      ),
+    ).toBe(DEPOSIT_PENDING_MANY_HINT);
+    expect(
+      depositHint({ candidates: [], releasedForMissingDeposit: {} }, false),
+    ).toBe(RELEASED_HINT);
+  });
+
+  it('no filtra códigos internos a la clienta', () => {
+    expect(NO_PENDING_HINT).not.toMatch(/[A-Z]{3,}_[A-Z_]+|not_found/);
   });
 });
