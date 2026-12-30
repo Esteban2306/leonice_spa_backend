@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- Correcciones del bot (entrega de Conduit `2026-12-29-correcciones-del-bot`: prompt y las herramientas `registrar_cliente` y `actualizar_perfil_cliente`; requiere Conduit 0.1.14):
+  - El bot ya no puede registrar la «autorización de menor»: el negocio no la exige para agendar a una menor. Los consentimientos que acepta son datos de salud, marketing y términos del servicio. El valor `AUTORIZACION_MENOR` sigue existiendo en la base y en el panel, pero el bot no lo usa.
+  - Un día que ya pasó no consulta cupos: el bot lo explica y propone la misma fecha del año siguiente.
+  - A quién atiende el spa (por ejemplo, si atienden hombres) no se supone: sale de los datos del negocio y, si no está, el bot consulta al equipo.
+  - Tras pasar una queja a una persona, la clienta recibe una frase que nombra lo que le pasó, no la plantilla fría.
+  - Una transferencia sin anticipo ni pedido pendiente pasa a una persona en vez de interrogar a la clienta (nombre de la mamá, fecha de una cita que no existe). `depositos_pendientes` trae una indicación propia y distingue a quien solo pregunta si debe algo o ya tiene la cita confirmada.
+  - Sin el enlace de uñas, cejas o pestañas, el bot no habla de otro número ni inventa un enlace «pendiente»: atiende como cualquier servicio.
+  - No hay migraciones. La entrega se aplica con `release:conduit` y no cambia datos de clientas.
+
 - Conduit (vocabulario del negocio): nueva regla `rule.business_vocabulary` con las palabras del spa (cita, cupo, apart*, tratamiento*, anticipo, comprobante) y los temas que el bot nombra. Conduit ya no trae esas palabras en su código; sin la regla publicada el bot solo reconoce palabras comunes. Se publica con `CONDUIT_RELEASE_ID=2026-12-18-vocabulario-negocio` (solo esa regla).
 
 - Especialista de comprobantes en producción: el script de siembra acepta `CONDUIT_SPECIALIST_DRY_RUN=true` (solo lee, describe lo que haría) y existe `release:receipt-specialist:prod`, que crea el especialista sin reemplazar uno existente. Se vincula en SHADOW primero (`CONDUIT_SPECIALIST_MODE`).

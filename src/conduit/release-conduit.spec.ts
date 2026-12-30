@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  BOT_CORRECTIONS_RELEASE,
   GUIDANCE_RELEASE,
   HAIR_PHOTO_RELEASE,
   TEAM_PRICE_RELEASE,
@@ -829,5 +830,64 @@ describe('entrega del abono, el cupo con tiempo y el recordatorio', () => {
     expect(template.body.toLowerCase()).not.toContain('fantasma');
     expect(template.body).toContain('apartar tu cupo');
     expect(template.variables).toEqual(['nombre', 'tratamiento', 'fecha']);
+  });
+});
+
+describe('entrega de las correcciones del bot', () => {
+  const before = loadBaseline(BOT_CORRECTIONS_RELEASE.id);
+  const production = () => {
+    const state = productionLike();
+    state.prompt = before.prompt;
+    state.intents = [];
+    state.templates = [];
+    state.tools = Object.keys(before.tools).map((name) => ({
+      id: `t-${name}`,
+      name,
+      isActive: true,
+      endpointUrl: `https://spa/api/v1/${name}`,
+      ...before.tools[name],
+    }));
+    return state;
+  };
+
+  it('es la entrega por defecto y trae solo las dos herramientas con consentimientos', () => {
+    expect(RELEASES[RELEASES.length - 1].id).toBe(BOT_CORRECTIONS_RELEASE.id);
+    expect(Object.keys(before.tools).sort()).toEqual(
+      ['actualizar_perfil_cliente', 'registrar_cliente'].sort(),
+    );
+    expect(before.prompt).not.toBe(CONDUIT_BOT_PROMPT_TEMPLATE);
+  });
+
+  it('con producción tal como estaba, actualiza prompt y herramientas y quita la autorización de menor', async () => {
+    const { request, writes } = fakeConduit(production());
+    const out = await releaseConduit({
+      manifest: BOT_CORRECTIONS_RELEASE,
+      env: env({ CONDUIT_RELEASE_APPLY: 'true' }),
+      request: request as never,
+      log: () => undefined,
+    });
+    const state = Object.fromEntries(out.plan.map((p) => [p.name, p.state]));
+    expect(state).toMatchObject({
+      registrar_cliente: 'pristine',
+      actualizar_perfil_cliente: 'pristine',
+      'prompt de conversación': 'pristine',
+    });
+    const sent = JSON.stringify(
+      writes.filter((w) => w.path.includes('tools')).map((w) => w.body),
+    );
+    expect(sent).toContain('TERMINOS_SERVICIO');
+    expect(sent).not.toContain('AUTORIZACION_MENOR');
+  });
+
+  it('en simulación no escribe nada', async () => {
+    const { request, writes } = fakeConduit(production());
+    const out = await releaseConduit({
+      manifest: BOT_CORRECTIONS_RELEASE,
+      env: env(),
+      request: request as never,
+      log: () => undefined,
+    });
+    expect(out.applied).toBe(false);
+    expect(writes).toEqual([]);
   });
 });
